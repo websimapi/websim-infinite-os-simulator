@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Infinite OS Simulator</title>
+    <link rel="stylesheet" href="styles.css">
+    <script src="https://unpkg.com/feather-icons"></script>
+</head>
+<body>
+    <div id="os-container">
+        <!-- Desktop -->
+        <div id="desktop">
+            <!-- Desktop Icons -->
+            <div class="desktop-icon" data-app="file-explorer">
+                <img src="file_explorer.png" alt="File Explorer">
+                <span>Files</span>
+            </div>
+            <div class="desktop-icon" data-app="paint">
+                <img src="paint.png" alt="Paint">
+                <span>Paint</span>
+            </div>
+            <div class="desktop-icon" data-app="browser">
+                <img src="browser.png" alt="Browser">
+                <span>Internet</span>
+            </div>
+            <div class="desktop-icon" data-app="vm">
+                <img src="vm.png" alt="Virtual Machine">
+                <span>VM</span>
+            </div>
+            <div class="desktop-icon" data-app="recycle-bin">
+                <img src="recycle_bin.png" alt="Recycle Bin">
+                <span>Recycle Bin</span>
+            </div>
+        </div>
+
+        <!-- Taskbar -->
+        <div id="taskbar">
+            <div id="start-button">Start</div>
+            <div id="taskbar-apps"></div>
+            <div id="clock"></div>
+        </div>
+
+        <!-- Start Menu (hidden by default) -->
+        <div id="start-menu" class="hidden">
+            <div class="start-menu-item" data-app="file-explorer">File Explorer</div>
+            <div class="start-menu-item" data-app="paint">Paint</div>
+            <div class="start-menu-item" data-app="browser">Internet</div>
+            <div class="start-menu-item" data-app="vm">Virtual Machine</div>
+            <div class="start-menu-item" data-app="recycle-bin">Recycle Bin</div>
+            <div class="separator"></div>
+            <div class="start-menu-item" id="shutdown">Shutdown</div>
+        </div>
+
+        <!-- App Windows Container -->
+        <div id="windows-container"></div>
+    </div>
+
+    <!-- App Templates (hidden) -->
+    <template id="window-template">
+        <div class="window" data-app="">
+            <div class="window-titlebar">
+                <div class="window-title"></div>
+                <div class="window-controls">
+                    <button class="window-minimize">—</button>
+                    <button class="window-maximize">□</button>
+                    <button class="window-close">×</button>
+                </div>
+            </div>
+            <div class="window-content"></div>
+            <div class="window-statusbar"></div>
+        </div>
+    </template>
+
+    <!-- File Explorer Template -->
+    <template id="file-explorer-template">
+        <div class="file-explorer-container">
+            <div class="file-explorer-toolbar">
+                <button class="back-button">Back</button>
+                <input type="text" class="address-bar" readonly>
+                <button class="new-folder-button">New Folder</button>
+            </div>
+            <div class="file-explorer-sidebar">
+                <div class="sidebar-item" data-path="/desktop">Desktop</div>
+                <div class="sidebar-item" data-path="/documents">Documents</div>
+                <div class="sidebar-item" data-path="/pictures">Pictures</div>
+            </div>
+            <div class="file-explorer-content"></div>
+        </div>
+    </template>
+
+    <!-- Paint Template -->
+    <template id="paint-template">
+        <div class="paint-container">
+            <div class="paint-toolbar">
+                <button class="tool" data-tool="pencil">Pencil</button>
+                <button class="tool" data-tool="brush">Brush</button>
+                <button class="tool" data-tool="eraser">Eraser</button>
+                <input type="color" class="color-picker" value="#000000">
+                <select class="brush-size">
+                    <option value="1">1px</option>
+                    <option value="3" selected>3px</option>
+                    <option value="5">5px</option>
+                    <option value="10">10px</option>
+                </select>
+                <button class="clear-canvas">Clear</button>
+                <button class="save-canvas">Save</button>
+            </div>
+            <canvas class="paint-canvas" width="800" height="600"></canvas>
+        </div>
+    </template>
+
+    <!-- Browser Template -->
+    <template id="browser-template">
+        <div class="browser-container">
+            <div class="browser-toolbar">
+                <button class="browser-back">←</button>
+                <button class="browser-forward">→</button>
+                <button class="browser-refresh">↻</button>
+                <input type="text" class="browser-address-bar" value="https://example.com">
+                <button class="browser-go">Go</button>
+            </div>
+            <div class="browser-content">
+                <iframe class="browser-frame" src="https://example.com" sandbox="allow-same-origin allow-scripts allow-forms"></iframe>
+            </div>
+        </div>
+    </template>
+
+    <!-- Recycle Bin Template -->
+    <template id="recycle-bin-template">
+        <div class="recycle-bin-container">
+            <div class="recycle-bin-toolbar">
+                <button class="empty-bin">Empty Recycle Bin</button>
+                <button class="restore-all">Restore All</button>
+            </div>
+            <div class="recycle-bin-content"></div>
+        </div>
+    </template>
+
+    <!-- VM Template -->
+    <template id="vm-template">
+        <div class="vm-container">
+            <div class="vm-toolbar">
+                <button class="generate-os">Generate OS</button>
+                <button class="run-os">Run OS</button>
+                <button class="stop-os">Stop OS</button>
+            </div>
+            <div class="vm-config">
+                <h3>OS Configuration</h3>
+                <textarea class="os-description" placeholder="Describe the OS you want to generate..."></textarea>
+            </div>
+            <div class="vm-code-container">
+                <div class="code-tabs">
+                    <button class="code-tab active" data-tab="html">HTML</button>
+                    <button class="code-tab" data-tab="css">CSS</button>
+                    <button class="code-tab" data-tab="js">JavaScript</button>
+                </div>
+                <div class="code-content">
+                    <div class="code-panel active" id="html-panel">
+                        <textarea class="code-editor html-editor"></textarea>
+                    </div>
+                    <div class="code-panel" id="css-panel">
+                        <textarea class="code-editor css-editor"></textarea>
+                    </div>
+                    <div class="code-panel" id="js-panel">
+                        <textarea class="code-editor js-editor"></textarea>
+                    </div>
+                </div>
+            </div>
+            <div class="vm-preview">
+                <iframe class="vm-frame" sandbox="allow-scripts allow-popups"></iframe>
+            </div>
+            <div class="vm-log">
+                <h3>Log</h3>
+                <div class="log-content"></div>
+            </div>
+        </div>
+    </template>
+
+    <script src="script.js"></script>
+<script defer src="https://static.cloudflareinsights.com/beacon.min.js/v8c78df7c7c0f484497ecbca7046644da1771523124516" integrity="sha512-8DS7rgIrAmghBFwoOTujcf6D9rXvH8xm8JQ1Ja01h9QX8EzXldiszufYa4IFfKdLUKTTrnSFXLDkUEOTrZQ8Qg==" data-cf-beacon='{"version":"2024.11.0","token":"4c6229722a6346bc8eb5cb0e5eae5d41","server_timing":{"name":{"cfCacheStatus":true,"cfEdge":true,"cfExtPri":true,"cfL4":true,"cfOrigin":true,"cfSpeedBrain":true},"location_startswith":null}}' crossorigin="anonymous"></script>
+</body>
+</html>
+
