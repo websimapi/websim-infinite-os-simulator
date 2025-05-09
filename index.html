@@ -137,43 +137,121 @@
         </div>
     </template>
 
-    <!-- VM Template -->
+    <!-- Improved VM Template -->
     <template id="vm-template">
         <div class="vm-container">
-            <div class="vm-toolbar">
-                <button class="generate-os">Generate OS</button>
-                <button class="run-os">Run OS</button>
-                <button class="stop-os">Stop OS</button>
-            </div>
-            <div class="vm-config">
-                <h3>OS Configuration</h3>
-                <textarea class="os-description" placeholder="Describe the OS you want to generate..."></textarea>
-            </div>
-            <div class="vm-code-container">
-                <div class="code-tabs">
-                    <button class="code-tab active" data-tab="html">HTML</button>
-                    <button class="code-tab" data-tab="css">CSS</button>
-                    <button class="code-tab" data-tab="js">JavaScript</button>
+            <div class="vm-left-panel">
+                <div class="vm-config">
+                    <h3>OS Configuration</h3>
+                    <select class="os-template-select">
+                        <option value="blank">Blank OS</option>
+                        <option value="windows">Windows-like</option>
+                        <option value="mac">Mac-like</option>
+                        <option value="linux">Linux-like</option>
+                        <option value="custom">Custom</option>
+                    </select>
+                    
+                    <h4>Theme Options</h4>
+                    <div class="theme-options">
+                        <div class="color-option">
+                            <label>Primary Color:</label>
+                            <input type="color" class="primary-color" value="#0078d7">
+                        </div>
+                        <div class="color-option">
+                            <label>Background:</label>
+                            <input type="color" class="background-color" value="#f0f0f0">
+                        </div>
+                    </div>
+                    
+                    <h4>Features</h4>
+                    <div class="feature-options">
+                        <label><input type="checkbox" class="feature-desktop" checked> Desktop</label>
+                        <label><input type="checkbox" class="feature-taskbar" checked> Taskbar</label>
+                        <label><input type="checkbox" class="feature-startmenu" checked> Start Menu</label>
+                        <label><input type="checkbox" class="feature-windows" checked> Windows</label>
+                    </div>
+                    
+                    <h4>Custom Description</h4>
+                    <textarea class="os-description" placeholder="Describe the OS you want to generate..."></textarea>
+                    
+                    <div class="vm-action-buttons">
+                        <button class="generate-os">Generate OS</button>
+                        <button class="run-os" disabled>Run OS</button>
+                        <button class="stop-os" disabled>Stop OS</button>
+                    </div>
                 </div>
-                <div class="code-content">
-                    <div class="code-panel active" id="html-panel">
-                        <textarea class="code-editor html-editor"></textarea>
+                
+                <div class="vm-log">
+                    <h3>Generation Log</h3>
+                    <div class="log-content"></div>
+                </div>
+            </div>
+            
+            <div class="vm-right-panel">
+                <div class="vm-code-container">
+                    <div class="code-tabs">
+                        <button class="code-tab active" data-tab="html">HTML</button>
+                        <button class="code-tab" data-tab="css">CSS</button>
+                        <button class="code-tab" data-tab="js">JavaScript</button>
                     </div>
-                    <div class="code-panel" id="css-panel">
-                        <textarea class="code-editor css-editor"></textarea>
+                    <div class="code-content">
+                        <div class="code-panel active" id="html-panel">
+                            <textarea class="code-editor html-editor" spellcheck="false"></textarea>
+                        </div>
+                        <div class="code-panel" id="css-panel">
+                            <textarea class="code-editor css-editor" spellcheck="false"></textarea>
+                        </div>
+                        <div class="code-panel" id="js-panel">
+                            <textarea class="code-editor js-editor" spellcheck="false"></textarea>
+                        </div>
                     </div>
-                    <div class="code-panel" id="js-panel">
-                        <textarea class="code-editor js-editor"></textarea>
+                </div>
+                
+                <div class="vm-preview">
+                    <h3>Preview</h3>
+                    <div class="preview-container">
+                        <iframe class="vm-frame" sandbox="allow-scripts allow-popups"></iframe>
                     </div>
                 </div>
             </div>
-            <div class="vm-preview">
-                <iframe class="vm-frame" sandbox="allow-scripts allow-popups"></iframe>
-            </div>
-            <div class="vm-log">
-                <h3>Log</h3>
-                <div class="log-content"></div>
-            </div>
+        </div>
+    </template>
+
+    <!-- OS Templates (hidden) -->
+    <template id="os-template-windows">
+        <div id="desktop">
+            <!-- Desktop icons would go here -->
+        </div>
+        <div id="taskbar">
+            <div id="start-button">Start</div>
+            <div id="taskbar-apps"></div>
+            <div id="clock"></div>
+        </div>
+    </template>
+
+    <template id="os-template-mac">
+        <div id="desktop">
+            <!-- Desktop icons would go here -->
+        </div>
+        <div id="dock">
+            <!-- Dock icons would go here -->
+        </div>
+        <div id="menu-bar">
+            <div class="menu-item">Finder</div>
+            <div class="menu-item">File</div>
+            <div class="menu-item">Edit</div>
+            <div class="menu-item">View</div>
+        </div>
+    </template>
+
+    <template id="os-template-linux">
+        <div id="desktop">
+            <!-- Desktop icons would go here -->
+        </div>
+        <div id="panel">
+            <div id="applications-menu">Applications</div>
+            <div id="panel-apps"></div>
+            <div id="system-tray"></div>
         </div>
     </template>
 

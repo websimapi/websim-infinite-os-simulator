@@ -47,7 +47,412 @@ document.addEventListener('DOMContentLoaded', function() {
         },
         recycleBin: [],
         activeWindow: null,
-        zIndex: 100
+        zIndex: 100,
+        // OS templates for generation
+        templates: {
+            windows: {
+                html: `<div id="desktop">
+    <!-- Desktop icons go here -->
+    <div class="desktop-icon" data-app="file-explorer">
+        <img src="file-icon.png" alt="Files">
+        <span>Files</span>
+    </div>
+    <div class="desktop-icon" data-app="browser">
+        <img src="browser-icon.png" alt="Browser">
+        <span>Browser</span>
+    </div>
+</div>
+<div id="taskbar">
+    <div id="start-button">Start</div>
+    <div id="taskbar-apps"></div>
+    <div id="clock">12:00</div>
+</div>
+<div id="start-menu" class="hidden">
+    <div class="start-menu-item" data-app="file-explorer">File Explorer</div>
+    <div class="start-menu-item" data-app="browser">Browser</div>
+    <div class="separator"></div>
+    <div class="start-menu-item" id="shutdown">Shutdown</div>
+</div>`,
+                css: `* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+}
+
+:root {
+    --taskbar-height: 40px;
+    --window-titlebar-height: 30px;
+    --desktop-bg: #007acc;
+    --window-bg: #f0f0f0;
+    --window-border: #ababab;
+    --window-titlebar: #0078d7;
+    --window-titlebar-text: white;
+    --icon-size: 64px;
+}
+
+body {
+    overflow: hidden;
+    background-color: var(--desktop-bg);
+}
+
+#desktop {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: var(--taskbar-height);
+    overflow: hidden;
+    padding: 10px;
+}
+
+.desktop-icon {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    width: 80px;
+    margin-bottom: 10px;
+    cursor: pointer;
+    padding: 5px;
+    border-radius: 5px;
+    color: white;
+    text-shadow: 1px 1px 3px rgba(0, 0, 0, 0.7);
+}
+
+#taskbar {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    height: var(--taskbar-height);
+    background-color: #202020;
+    display: flex;
+    align-items: center;
+    padding: 0 10px;
+    box-shadow: 0 -2px 5px rgba(0, 0, 0, 0.2);
+    z-index: 1000;
+}
+
+#start-button {
+    background-color: #107c10;
+    color: white;
+    padding: 5px 15px;
+    border-radius: 3px;
+    cursor: pointer;
+    font-weight: bold;
+}
+
+#clock {
+    color: white;
+    padding: 0 10px;
+    font-size: 14px;
+}`,
+                js: `document.addEventListener('DOMContentLoaded', function() {
+    // Update the clock
+    function updateClock() {
+        const now = new Date();
+        const hours = now.getHours().toString().padStart(2, '0');
+        const minutes = now.getMinutes().toString().padStart(2, '0');
+        document.getElementById('clock').textContent = \`\${hours}:\${minutes}\`;
+    }
+    
+    updateClock();
+    setInterval(updateClock, 60000);
+    
+    // Start menu toggle
+    document.getElementById('start-button').addEventListener('click', function() {
+        document.getElementById('start-menu').classList.toggle('hidden');
+    });
+    
+    // Close start menu when clicking elsewhere
+    document.addEventListener('click', function(e) {
+        if (!e.target.closest('#start-menu') && !e.target.closest('#start-button')) {
+            document.getElementById('start-menu').classList.add('hidden');
+        }
+    });
+});`
+            },
+            mac: {
+                html: `<div id="menu-bar">
+    <div class="menu-item apple-menu">
+        <img src="apple-icon.png" alt="Apple">
+    </div>
+    <div class="menu-item">Finder</div>
+    <div class="menu-item">File</div>
+    <div class="menu-item">Edit</div>
+    <div class="menu-item">View</div>
+    <div class="menu-right">
+        <div class="menu-item" id="clock">12:00</div>
+    </div>
+</div>
+<div id="desktop">
+    <!-- Desktop icons go here -->
+</div>
+<div id="dock">
+    <div class="dock-item" data-app="finder">
+        <img src="finder-icon.png" alt="Finder">
+    </div>
+    <div class="dock-item" data-app="browser">
+        <img src="safari-icon.png" alt="Safari">
+    </div>
+</div>`,
+                css: `* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, 'Open Sans', 'Helvetica Neue', sans-serif;
+}
+
+body {
+    background-color: #f5f5f7;
+    overflow: hidden;
+}
+
+#menu-bar {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 24px;
+    background-color: rgba(50, 50, 50, 0.8);
+    backdrop-filter: blur(10px);
+    color: white;
+    display: flex;
+    align-items: center;
+    padding: 0 15px;
+    z-index: 1000;
+}
+
+.menu-item {
+    margin-right: 20px;
+    cursor: pointer;
+    font-size: 14px;
+}
+
+.menu-right {
+    margin-left: auto;
+    display: flex;
+}
+
+#desktop {
+    position: absolute;
+    top: 24px;
+    left: 0;
+    right: 0;
+    bottom: 70px;
+    overflow: hidden;
+}
+
+#dock {
+    position: fixed;
+    bottom: 10px;
+    left: 50%;
+    transform: translateX(-50%);
+    background-color: rgba(255, 255, 255, 0.2);
+    backdrop-filter: blur(10px);
+    border-radius: 15px;
+    padding: 5px;
+    display: flex;
+    box-shadow: 0 0 10px rgba(0, 0, 0, 0.3);
+}
+
+.dock-item {
+    margin: 5px;
+    width: 50px;
+    height: 50px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: transform 0.2s;
+    cursor: pointer;
+}
+
+.dock-item:hover {
+    transform: scale(1.2);
+}
+
+.dock-item img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+}`,
+                js: `document.addEventListener('DOMContentLoaded', function() {
+    // Update the clock
+    function updateClock() {
+        const now = new Date();
+        const hours = now.getHours().toString().padStart(2, '0');
+        const minutes = now.getMinutes().toString().padStart(2, '0');
+        document.getElementById('clock').textContent = \`\${hours}:\${minutes}\`;
+    }
+    
+    updateClock();
+    setInterval(updateClock, 60000);
+    
+    // Add dock item hover effect
+    const dockItems = document.querySelectorAll('.dock-item');
+    dockItems.forEach(item => {
+        item.addEventListener('mouseenter', function() {
+            // Could add more effects here
+        });
+    });
+});`
+            },
+            linux: {
+                html: `<div id="desktop">
+    <!-- Desktop icons go here -->
+</div>
+<div id="panel">
+    <div id="app-menu">Applications</div>
+    <div class="panel-spacer"></div>
+    <div id="system-tray">
+        <div class="tray-item" id="clock">12:00</div>
+    </div>
+</div>
+<div id="app-menu-dropdown" class="hidden">
+    <div class="menu-category">
+        <h3>Accessories</h3>
+        <div class="menu-item" data-app="text-editor">Text Editor</div>
+        <div class="menu-item" data-app="calculator">Calculator</div>
+    </div>
+    <div class="menu-category">
+        <h3>Internet</h3>
+        <div class="menu-item" data-app="browser">Web Browser</div>
+    </div>
+    <div class="menu-separator"></div>
+    <div class="menu-item" data-app="settings">Settings</div>
+    <div class="menu-item" id="logout">Log Out</div>
+</div>`,
+                css: `* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    font-family: 'Ubuntu', 'Droid Sans', sans-serif;
+}
+
+body {
+    background-color: #2b0d56;
+    background-image: linear-gradient(to bottom right, #2b0d56, #5e2750);
+    overflow: hidden;
+}
+
+#desktop {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 28px;
+    overflow: hidden;
+}
+
+#panel {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    height: 28px;
+    background-color: #333333;
+    display: flex;
+    color: white;
+    align-items: center;
+    padding: 0 10px;
+    box-shadow: 0 -1px 2px rgba(0, 0, 0, 0.3);
+}
+
+#app-menu {
+    background-color: #5e2750;
+    padding: 0 10px;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    cursor: pointer;
+    font-weight: bold;
+}
+
+.panel-spacer {
+    flex: 1;
+}
+
+#system-tray {
+    display: flex;
+    align-items: center;
+}
+
+.tray-item {
+    padding: 0 10px;
+    font-size: 12px;
+}
+
+#app-menu-dropdown {
+    position: absolute;
+    bottom: 28px;
+    left: 0;
+    width: 250px;
+    background-color: #333333;
+    color: white;
+    border-top-right-radius: 5px;
+    box-shadow: 2px -2px 5px rgba(0, 0, 0, 0.3);
+    padding: 10px;
+}
+
+.menu-category h3 {
+    font-size: 14px;
+    margin-bottom: 5px;
+    color: #ddd;
+}
+
+.menu-item {
+    padding: 5px 10px;
+    cursor: pointer;
+    border-radius: 3px;
+}
+
+.menu-item:hover {
+    background-color: #5e2750;
+}
+
+.menu-separator {
+    height: 1px;
+    background-color: #555;
+    margin: 5px 0;
+}
+
+.hidden {
+    display: none;
+}`,
+                js: `document.addEventListener('DOMContentLoaded', function() {
+    // Update the clock
+    function updateClock() {
+        const now = new Date();
+        const hours = now.getHours().toString().padStart(2, '0');
+        const minutes = now.getMinutes().toString().padStart(2, '0');
+        document.getElementById('clock').textContent = \`\${hours}:\${minutes}\`;
+    }
+    
+    updateClock();
+    setInterval(updateClock, 60000);
+    
+    // App menu toggle
+    document.getElementById('app-menu').addEventListener('click', function(e) {
+        document.getElementById('app-menu-dropdown').classList.toggle('hidden');
+        e.stopPropagation();
+    });
+    
+    // Close app menu when clicking elsewhere
+    document.addEventListener('click', function(e) {
+        if (!e.target.closest('#app-menu-dropdown') && !e.target.closest('#app-menu')) {
+            document.getElementById('app-menu-dropdown').classList.add('hidden');
+        }
+    });
+    
+    // Log out function
+    document.getElementById('logout').addEventListener('click', function() {
+        if (confirm('Are you sure you want to log out?')) {
+            alert('Logged out');
+        }
+    });
+});`
+            }
+        }
     };
 
     // Initialize the clock
@@ -723,13 +1128,20 @@ document.addEventListener('DOMContentLoaded', function() {
         });
     }
 
+    // Improved VM initialization
     function initVM(windowElement) {
         const contentElement = windowElement.querySelector('.window-content');
         const template = document.getElementById('vm-template');
         const vmElement = template.content.cloneNode(true);
         contentElement.appendChild(vmElement);
         
+        // Get elements from the VM UI
+        const osTemplateSelect = contentElement.querySelector('.os-template-select');
         const osDescription = contentElement.querySelector('.os-description');
+        const primaryColorPicker = contentElement.querySelector('.primary-color');
+        const backgroundColorPicker = contentElement.querySelector('.background-color');
+        const featureCheckboxes = contentElement.querySelectorAll('.feature-options input[type="checkbox"]');
+        
         const generateButton = contentElement.querySelector('.generate-os');
         const runButton = contentElement.querySelector('.run-os');
         const stopButton = contentElement.querySelector('.stop-os');
@@ -744,12 +1156,56 @@ document.addEventListener('DOMContentLoaded', function() {
         const vmFrame = contentElement.querySelector('.vm-frame');
         const logContent = contentElement.querySelector('.log-content');
         
-        // Default values
-        htmlEditor.value = '<!DOCTYPE html>\n<html>\n<head>\n  <title>Virtual OS</title>\n</head>\n<body>\n  <h1>Virtual OS</h1>\n  <p>Enter your OS description and click Generate to create a new OS!</p>\n</body>\n</html>';
-        cssEditor.value = 'body {\n  font-family: Arial, sans-serif;\n  background-color: #f0f0f0;\n  margin: 0;\n  padding: 20px;\n}\n\nh1 {\n  color: #333;\n}';
-        jsEditor.value = '// JavaScript for the Virtual OS\n\ndocument.addEventListener("DOMContentLoaded", function() {\n  console.log("Virtual OS loaded!");\n});';
+        // Set default values based on OS template
+        osTemplateSelect.addEventListener('change', function() {
+            const templateType = this.value;
+            if (templateType === 'custom') {
+                // Clear editors for custom template
+                osDescription.disabled = false;
+                osDescription.placeholder = "Describe your custom OS...";
+                return;
+            }
+            
+            osDescription.disabled = false;
+            
+            // Set default colors based on template
+            if (templateType === 'windows') {
+                primaryColorPicker.value = '#0078d7';
+                backgroundColorPicker.value = '#f0f0f0';
+                osDescription.value = "A Windows-like OS with a taskbar, start menu, and window system.";
+                
+                // Load template code
+                htmlEditor.value = OS.templates.windows.html;
+                cssEditor.value = OS.templates.windows.css;
+                jsEditor.value = OS.templates.windows.js;
+            } else if (templateType === 'mac') {
+                primaryColorPicker.value = '#007aff';
+                backgroundColorPicker.value = '#f5f5f7';
+                osDescription.value = "A Mac-like OS with a dock, menu bar, and clean interface.";
+                
+                // Load template code
+                htmlEditor.value = OS.templates.mac.html;
+                cssEditor.value = OS.templates.mac.css;
+                jsEditor.value = OS.templates.mac.js;
+            } else if (templateType === 'linux') {
+                primaryColorPicker.value = '#5e2750';
+                backgroundColorPicker.value = '#2b0d56';
+                osDescription.value = "A Linux-like OS with a panel, application menu, and desktop.";
+                
+                // Load template code
+                htmlEditor.value = OS.templates.linux.html;
+                cssEditor.value = OS.templates.linux.css;
+                jsEditor.value = OS.templates.linux.js;
+            } else {
+                // Blank template
+                htmlEditor.value = '<div id="app">Your OS goes here</div>';
+                cssEditor.value = 'body {\n  font-family: sans-serif;\n  margin: 0;\n  padding: 20px;\n}';
+                jsEditor.value = '// Your OS JavaScript code';
+                osDescription.value = '';
+            }
+        });
         
-        // Tab switching
+        // Tab switching for code editors
         codeTabs.forEach(tab => {
             tab.addEventListener('click', function() {
                 const tabName = this.getAttribute('data-tab');
@@ -766,18 +1222,62 @@ document.addEventListener('DOMContentLoaded', function() {
         
         // Generate OS button
         generateButton.addEventListener('click', async function() {
+            const osType = osTemplateSelect.value;
             const description = osDescription.value.trim();
-            if (!description) {
-                logMessage(logContent, 'Please enter an OS description.', 'error');
+            const primaryColor = primaryColorPicker.value;
+            const bgColor = backgroundColorPicker.value;
+            
+            // Get selected features
+            const features = {};
+            featureCheckboxes.forEach(checkbox => {
+                features[checkbox.className.replace('feature-', '')] = checkbox.checked;
+            });
+            
+            if (osType === 'custom' && !description) {
+                logMessage(logContent, 'Please enter an OS description for custom OS.', 'error');
                 return;
             }
             
-            logMessage(logContent, 'Generating OS based on description...', 'info');
+            // Disable buttons during generation
+            generateButton.disabled = true;
+            generateButton.textContent = 'Generating...';
             
             try {
-                await generateOS(description, htmlEditor, cssEditor, jsEditor, logContent);
+                logMessage(logContent, 'Starting OS generation...', 'info');
+                
+                // Enable progress tracking
+                const progressBarContainer = document.createElement('div');
+                progressBarContainer.className = 'progress-bar-container';
+                const progressBar = document.createElement('div');
+                progressBar.className = 'progress-bar';
+                progressBarContainer.appendChild(progressBar);
+                logContent.appendChild(progressBarContainer);
+                
+                // Update progress function
+                const updateProgress = (percent) => {
+                    progressBar.style.width = `${percent}%`;
+                };
+                
+                // Generate OS using multi-pass approach
+                await generateMultiPassOS(
+                    osType,
+                    description,
+                    { primaryColor, bgColor, features },
+                    htmlEditor,
+                    cssEditor,
+                    jsEditor,
+                    logContent,
+                    updateProgress
+                );
+                
+                // Re-enable buttons
+                runButton.disabled = false;
+                stopButton.disabled = false;
             } catch (error) {
                 logMessage(logContent, `Error generating OS: ${error.message}`, 'error');
+            } finally {
+                generateButton.disabled = false;
+                generateButton.textContent = 'Generate OS';
             }
         });
         
@@ -827,6 +1327,10 @@ document.addEventListener('DOMContentLoaded', function() {
                 logMessage(logContent, `Error stopping OS: ${error.message}`, 'error');
             }
         });
+        
+        // Initialize with Windows template
+        osTemplateSelect.value = 'windows';
+        osTemplateSelect.dispatchEvent(new Event('change'));
     }
 
     // Function to log messages in the VM
@@ -855,68 +1359,147 @@ document.addEventListener('DOMContentLoaded', function() {
         logElement.scrollTop = logElement.scrollHeight;
     }
 
-    // Function to generate OS using LLM
-    async function generateOS(description, htmlEditor, cssEditor, jsEditor, logElement) {
-        const maxRetries = 3;
+    // Multi-pass OS generation with improved prompts and templates
+    async function generateMultiPassOS(osType, description, options, htmlEditor, cssEditor, jsEditor, logElement, updateProgress) {
+        const { primaryColor, bgColor, features } = options;
         
-        // Generate HTML
+        // Create a base prompt with details about the OS to be generated
+        const basePrompt = `OS Type: ${osType}
+Description: ${description}
+Primary Color: ${primaryColor}
+Background Color: ${bgColor}
+Features: ${Object.entries(features).filter(([_, enabled]) => enabled).map(([feature]) => feature).join(', ')}
+
+Create a web-based operating system simulation with the following characteristics:
+- Clean, modern UI consistent with the ${osType} style
+- Responsive layout
+- Interactive elements
+- Core OS functionality`;
+
+        // If using a template, we'll just customize it
+        if (osType !== 'custom' && osType !== 'blank') {
+            logMessage(logElement, `Using ${osType} template as base...`, 'info');
+            updateProgress(20);
+            
+            // Get template code
+            let { html, css, js } = OS.templates[osType];
+            
+            // Customize template based on options
+            css = css.replace(/--desktop-bg: [^;]+;/, `--desktop-bg: ${bgColor};`)
+                    .replace(/--window-titlebar: [^;]+;/, `--window-titlebar: ${primaryColor};`);
+            
+            // Set the editors with customized template
+            htmlEditor.value = html;
+            cssEditor.value = css;
+            jsEditor.value = js;
+            
+            logMessage(logElement, `Template customized with selected colors and options.`, 'success');
+            updateProgress(100);
+            return;
+        }
+        
+        // For custom OS, we'll generate each component with multiple passes
+        
+        // PASS 1: Generate initial structure (HTML)
+        logMessage(logElement, "PASS 1: Generating HTML structure...", 'info');
+        updateProgress(10);
+        
         await generateOSComponent(
-            description,
-            'HTML',
+            "HTML", 
             htmlEditor,
-            "Generate the HTML code for an operating system web simulation based on the following description. Include only the HTML part, without <html>, <head>, or <body> tags. Just the content that goes inside the <body>.",
-            logElement,
-            maxRetries
-        );
+            `${basePrompt}
 
-        // Generate CSS
+Generate the HTML structure for this OS. Focus on creating a clean, semantic structure that includes all the main UI components described.
+Include placeholder elements for components like desktop, taskbar/dock, windows, menus, etc. as appropriate for the OS type.
+Do not include <html>, <head>, or <body> tags - just the content that would go inside the body.`,
+            logElement
+        );
+        
+        updateProgress(30);
+        
+        // PASS 2: Generate styling (CSS)
+        logMessage(logElement, "PASS 2: Generating CSS styling...", 'info');
+        
+        // Pass HTML to CSS generation for context
         await generateOSComponent(
-            description,
-            'CSS',
+            "CSS", 
             cssEditor,
-            "Generate the CSS code for an operating system web simulation based on the following description. Include only the CSS part, without any HTML or JS.",
-            logElement,
-            maxRetries
-        );
+            `${basePrompt}
 
-        // Generate JS
+HTML Structure:
+${htmlEditor.value}
+
+Generate the CSS styling for this OS based on the HTML structure above. 
+Use the primary color (${primaryColor}) for interactive elements, headers, etc.
+Use the background color (${bgColor}) for the desktop/main background.
+Create a visually appealing design that matches the OS type style.
+Include styles for all elements in the HTML.
+Focus on a clean, professional look with attention to details like hover states, transitions, etc.`,
+            logElement
+        );
+        
+        updateProgress(60);
+        
+        // PASS 3: Generate functionality (JavaScript)
+        logMessage(logElement, "PASS 3: Generating JavaScript functionality...", 'info');
+        
+        // Pass both HTML and CSS to JS generation for context
         await generateOSComponent(
-            description,
-            'JavaScript',
+            "JavaScript", 
             jsEditor,
-            "Generate the JavaScript code for an operating system web simulation based on the following description. Include only the JavaScript part, without any HTML or CSS.",
-            logElement,
-            maxRetries
-        );
+            `${basePrompt}
 
-        // Validate the generated code
-        await validateGeneratedCode(htmlEditor.value, cssEditor.value, jsEditor.value, logElement);
+HTML Structure:
+${htmlEditor.value}
+
+CSS Styling:
+${cssEditor.value}
+
+Generate JavaScript code to make this OS interactive and functional. Include code for:
+1. Basic window management (opening, closing, minimizing, moving windows if applicable)
+2. Menu interactions (start menu, dropdown menus, etc.)
+3. Clock functionality if a clock is present
+4. Any other interactive elements shown in the HTML
+Focus on creating clean, well-structured code with event listeners for user interactions.
+Make sure the code is compatible with modern browsers and doesn't use any external libraries.`,
+            logElement
+        );
+        
+        updateProgress(80);
+        
+        // PASS 4: Validation and Refinement
+        logMessage(logElement, "PASS 4: Validating and refining code...", 'info');
+        
+        await validateAndRefineCode(htmlEditor, cssEditor, jsEditor, logElement);
+        
+        updateProgress(100);
+        
+        logMessage(logElement, "OS generation complete! Click 'Run OS' to test it.", 'success');
     }
 
-    // Function to generate a specific OS component (HTML, CSS, JS)
-    async function generateOSComponent(description, componentType, editor, promptPrefix, logElement, maxRetries) {
+    // Function to generate a specific OS component with improved prompting
+    async function generateOSComponent(componentType, editor, prompt, logElement) {
+        const maxRetries = 3;
         let retry = 0;
         let success = false;
         
-        logMessage(logElement, `Generating ${componentType} code...`, 'info');
-        
         while (retry < maxRetries && !success) {
             try {
-                const prompt = `${promptPrefix}
+                logMessage(logElement, `Generating ${componentType} code (attempt ${retry + 1}/${maxRetries})...`, 'info');
                 
-Description of the OS to generate:
-${description}
-
-${retry > 0 ? 'Previous attempt had issues. Please improve the code.' : ''}
-
-Generate clean, well-structured ${componentType} code. Do not include markdown code block markers like \`\`\` or \`\`\`${componentType.toLowerCase()}.`;
+                // Use more detailed system prompt to get better quality code
+                const systemPrompt = `You are an expert OS developer specializing in creating web-based operating system simulations.
+You write clean, well-structured, and functional code that works in modern browsers.
+Your code should be elegant, efficient, and follow best practices.
+Focus on creating realistic, interactive UI components that behave like a real operating system.
+Always respond with raw code only, without any markdown formatting or code block markers.`;
 
                 // Use the LLM to generate code
                 const completion = await websim.chat.completions.create({
                     messages: [
                         {
                             role: "system",
-                            content: `You are an expert in web development specializing in creating interactive OS simulations in the browser. You write clean, well-structured, and functional code. Always respond with raw code only, without any markdown formatting or code block markers like \`\`\`.`
+                            content: systemPrompt
                         },
                         {
                             role: "user",
@@ -925,20 +1508,20 @@ Generate clean, well-structured ${componentType} code. Do not include markdown c
                     ]
                 });
 
-                // Get the generated code and remove any markdown code block markers
+                // Get the generated code and clean it
                 let generatedCode = completion.content.trim();
                 
-                // Remove markdown code block markers if present
+                // Remove any markdown code block markers
                 generatedCode = removeCodeBlockMarkers(generatedCode, componentType);
                 
-                // Update the editor with the cleaned generated code
+                // Update the editor with the cleaned code
                 editor.value = generatedCode;
                 
                 logMessage(logElement, `${componentType} code generated successfully!`, 'success');
                 success = true;
             } catch (error) {
                 retry++;
-                logMessage(logElement, `Error generating ${componentType} code (attempt ${retry}/${maxRetries}): ${error.message}`, 'error');
+                logMessage(logElement, `Error generating ${componentType} code: ${error.message}`, 'error');
                 
                 if (retry >= maxRetries) {
                     throw new Error(`Failed to generate ${componentType} code after ${maxRetries} attempts.`);
@@ -962,24 +1545,148 @@ Generate clean, well-structured ${componentType} code. Do not include markdown c
         return code;
     }
 
-    // Function to fix code errors using LLM
-    async function fixCodeErrors(componentType, code, errorMessage, logElement) {
-        logMessage(logElement, `Attempting to fix ${componentType} errors...`, 'info');
+    // Function to validate and refine the generated code
+    async function validateAndRefineCode(htmlEditor, cssEditor, jsEditor, logElement) {
+        logMessage(logElement, "Starting code validation and refinement...", 'info');
+        
+        // Validate and fix HTML
+        const htmlIssues = validateHTML(htmlEditor.value);
+        if (htmlIssues.length > 0) {
+            logMessage(logElement, `Found ${htmlIssues.length} issues in HTML. Attempting to fix...`, 'warning');
+            const fixedHtml = await fixCodeIssues("HTML", htmlEditor.value, htmlIssues, logElement);
+            htmlEditor.value = fixedHtml;
+        } else {
+            logMessage(logElement, "HTML validation passed.", 'success');
+        }
+        
+        // Validate and fix JavaScript
+        try {
+            // Try to parse the JS to check for syntax errors
+            new Function(jsEditor.value);
+            logMessage(logElement, "JavaScript syntax is valid.", 'success');
+        } catch (error) {
+            logMessage(logElement, `JavaScript syntax error: ${error.message}`, 'error');
+            
+            // Fix JS issues
+            const fixedJs = await fixCodeIssues("JavaScript", jsEditor.value, [error.message], logElement);
+            jsEditor.value = fixedJs;
+        }
+        
+        // Enhancement pass - make sure all components work together
+        logMessage(logElement, "Running final enhancement pass to ensure all components work together...", 'info');
+        
+        const enhancementPrompt = `Review and enhance this operating system code to ensure all components work together properly:
+
+HTML:
+${htmlEditor.value}
+
+CSS:
+${cssEditor.value}
+
+JavaScript:
+${jsEditor.value}
+
+Please check for and fix any issues with:
+1. Element IDs and class references between HTML and JS
+2. Missing event handlers
+3. Incomplete functionality
+4. Cross-component compatibility
+
+Return only the fixed JavaScript code without any comments or explanations.`;
+
+        try {
+            // Enhance the JavaScript to ensure components work together
+            const completion = await websim.chat.completions.create({
+                messages: [
+                    {
+                        role: "system",
+                        content: "You are an expert in web application debugging and enhancement. Fix and improve the provided code to ensure it works correctly as a cohesive system."
+                    },
+                    {
+                        role: "user",
+                        content: enhancementPrompt
+                    }
+                ]
+            });
+            
+            // Update the JS with enhanced code
+            const enhancedJs = removeCodeBlockMarkers(completion.content, "JavaScript");
+            jsEditor.value = enhancedJs;
+            
+            logMessage(logElement, "Final enhancement completed. Code is ready to run.", 'success');
+        } catch (error) {
+            logMessage(logElement, `Enhancement error: ${error.message}. Using current code.`, 'warning');
+        }
+    }
+
+    // Function to validate HTML (simple validation)
+    function validateHTML(html) {
+        const issues = [];
+        
+        // Check for unclosed tags (simplified check)
+        const openTags = [];
+        const tagPattern = /<\/?([a-z][a-z0-9]*)\b[^>]*>/gi;
+        let match;
+        
+        while ((match = tagPattern.exec(html)) !== null) {
+            const fullTag = match[0];
+            const tagName = match[1].toLowerCase();
+            
+            // Skip self-closing tags
+            if (fullTag.endsWith('/>') || ['input', 'img', 'br', 'hr', 'meta', 'link'].includes(tagName)) {
+                continue;
+            }
+            
+            // Check if opening or closing tag
+            if (fullTag.startsWith('</')) {
+                // Closing tag
+                if (openTags.length === 0 || openTags[openTags.length - 1] !== tagName) {
+                    issues.push(`Unexpected closing tag </span>`);
+                } else {
+                    openTags.pop();
+                }
+            } else {
+                // Opening tag
+                openTags.push(tagName);
+            }
+        }
+        
+        // Check for unclosed tags
+        if (openTags.length > 0) {
+            openTags.forEach(tag => {
+                issues.push(`Unclosed tag <${tag}>`);
+            });
+        }
+        
+        // Check for HTML document tags that shouldn't be present
+        if (html.includes('<html') || html.includes('<!DOCTYPE') || html.includes('<head') || html.includes('<body')) {
+            issues.push("Contains document structure tags (html, doctype, head, body) that should not be included");
+        }
+        
+        return issues;
+    }
+
+    // Function to fix code issues using LLM
+    async function fixCodeIssues(componentType, code, issues, logElement) {
+        logMessage(logElement, `Attempting to fix ${componentType} issues...`, 'info');
         
         try {
-            const prompt = `Fix the following ${componentType} code that has this error: "${errorMessage}".
+            const issuesText = issues.join('\n- ');
+            
+            const prompt = `Fix the following ${componentType} code that has these issues:
+- ${issuesText}
 
 Code to fix:
 ${code}
 
-Please provide only the fixed code without any explanations or code block markers.`;
+Return only the fixed code without any comments, explanations, or markdown code blocks.`;
 
             // Use the LLM to fix the code
             const completion = await websim.chat.completions.create({
                 messages: [
                     {
                         role: "system",
-                        content: `You are an expert in debugging and fixing web development code. Fix the provided code without changing its core functionality. Respond with raw code only, no markdown formatting or code block markers.`
+                        content: `You are an expert in fixing ${componentType} code issues. Return only the fixed code without any additional text or markdown formatting.`
                     },
                     {
                         role: "user",
@@ -988,51 +1695,15 @@ Please provide only the fixed code without any explanations or code block marker
                 ]
             });
 
-            // Remove any code block markers from the fixed code
+            // Clean up the fixed code
             let fixedCode = completion.content.trim();
             fixedCode = removeCodeBlockMarkers(fixedCode, componentType);
 
-            logMessage(logElement, `Fixed ${componentType} code generated. Please review and run the OS.`, 'success');
+            logMessage(logElement, `${componentType} code fixed!`, 'success');
             return fixedCode;
         } catch (error) {
             logMessage(logElement, `Error fixing ${componentType} code: ${error.message}`, 'error');
             return code; // Return the original code if fixing fails
-        }
-    }
-
-    // Function to validate the generated code
-    async function validateGeneratedCode(html, css, js, logElement) {
-        logMessage(logElement, "Validating generated code...", 'info');
-        
-        try {
-            // Basic syntax validation
-            // For JS, try parsing it
-            try {
-                new Function(js);
-                logMessage(logElement, "JavaScript syntax is valid.", 'success');
-            } catch (error) {
-                logMessage(logElement, `JavaScript syntax error: ${error.message}`, 'error');
-                
-                // Try to fix JS errors using LLM
-                const fixedJs = await fixCodeErrors('JavaScript', js, error.message, logElement);
-                // Update the JS editor with the fixed code
-                const jsEditor = document.querySelector('.js-editor');
-                if (jsEditor) {
-                    jsEditor.value = fixedJs;
-                }
-            }
-            
-            // For HTML and CSS, we'd need a more complex validator
-            // Here we're just checking for obvious issues
-            if (html.includes('<html') || html.includes('<!DOCTYPE') || html.includes('<head')) {
-                logMessage(logElement, "Warning: HTML contains document structure tags that should not be included.", 'warning');
-            } else {
-                logMessage(logElement, "HTML structure looks good.", 'success');
-            }
-            
-            logMessage(logElement, "Code validation complete. Use the Run OS button to test the generated OS.", 'success');
-        } catch (error) {
-            logMessage(logElement, `Error validating code: ${error.message}`, 'error');
         }
     }
 });
