@@ -909,14 +909,14 @@ ${description}
 
 ${retry > 0 ? 'Previous attempt had issues. Please improve the code.' : ''}
 
-Generate clean, well-structured ${componentType} code.`;
+Generate clean, well-structured ${componentType} code. Do not include markdown code block markers like \`\`\` or \`\`\`${componentType.toLowerCase()}.`;
 
                 // Use the LLM to generate code
                 const completion = await websim.chat.completions.create({
                     messages: [
                         {
                             role: "system",
-                            content: `You are an expert in web development specializing in creating interactive OS simulations in the browser. You write clean, well-structured, and functional code. Do not include markdown code block markers (like \`\`\`html, \`\`\`css, \`\`\`javascript) in your response.`
+                            content: `You are an expert in web development specializing in creating interactive OS simulations in the browser. You write clean, well-structured, and functional code. Always respond with raw code only, without any markdown formatting or code block markers like \`\`\`.`
                         },
                         {
                             role: "user",
@@ -925,12 +925,14 @@ Generate clean, well-structured ${componentType} code.`;
                     ]
                 });
 
-                // Clean the response to remove any markdown code block markers
-                let code = completion.content.trim();
-                code = cleanCodeResponse(code);
+                // Get the generated code and remove any markdown code block markers
+                let generatedCode = completion.content.trim();
+                
+                // Remove markdown code block markers if present
+                generatedCode = removeCodeBlockMarkers(generatedCode, componentType);
                 
                 // Update the editor with the cleaned generated code
-                editor.value = code;
+                editor.value = generatedCode;
                 
                 logMessage(logElement, `${componentType} code generated successfully!`, 'success');
                 success = true;
@@ -948,19 +950,16 @@ Generate clean, well-structured ${componentType} code.`;
         }
     }
 
-    // Function to clean code responses from markdown code blocks
-    function cleanCodeResponse(code) {
-        // Remove opening code block markers like ```html, ```css, ```javascript, etc.
-        code = code.replace(/^```(\w+)?/m, '');
+    // Helper function to remove code block markers from generated code
+    function removeCodeBlockMarkers(code, componentType) {
+        // Remove opening code block markers like ```html, ```css, ```js, ```javascript, etc.
+        const langPattern = new RegExp(`\`\`\`(?:${componentType.toLowerCase()}|html|css|js|javascript)?\n?`, 'gi');
+        code = code.replace(langPattern, '');
         
-        // Remove closing code block markers
-        code = code.replace(/```$/m, '');
+        // Remove generic closing code block markers like ```
+        code = code.replace(/\`\`\`\n?/g, '');
         
-        // Handle cases where there might be multiple code blocks
-        code = code.replace(/```(\w+)?/gm, '');
-        code = code.replace(/```/gm, '');
-        
-        return code.trim();
+        return code;
     }
 
     // Function to fix code errors using LLM
@@ -973,14 +972,14 @@ Generate clean, well-structured ${componentType} code.`;
 Code to fix:
 ${code}
 
-Please provide only the fixed code without any explanations or markdown formatting.`;
+Please provide only the fixed code without any explanations or code block markers.`;
 
             // Use the LLM to fix the code
             const completion = await websim.chat.completions.create({
                 messages: [
                     {
                         role: "system",
-                        content: `You are an expert in debugging and fixing web development code. Fix the provided code without changing its core functionality. Do not include markdown code block markers (like \`\`\`html, \`\`\`css, \`\`\`javascript) in your response.`
+                        content: `You are an expert in debugging and fixing web development code. Fix the provided code without changing its core functionality. Respond with raw code only, no markdown formatting or code block markers.`
                     },
                     {
                         role: "user",
@@ -989,9 +988,9 @@ Please provide only the fixed code without any explanations or markdown formatti
                 ]
             });
 
-            // Clean the response
+            // Remove any code block markers from the fixed code
             let fixedCode = completion.content.trim();
-            fixedCode = cleanCodeResponse(fixedCode);
+            fixedCode = removeCodeBlockMarkers(fixedCode, componentType);
 
             logMessage(logElement, `Fixed ${componentType} code generated. Please review and run the OS.`, 'success');
             return fixedCode;
@@ -1015,7 +1014,12 @@ Please provide only the fixed code without any explanations or markdown formatti
                 logMessage(logElement, `JavaScript syntax error: ${error.message}`, 'error');
                 
                 // Try to fix JS errors using LLM
-                await fixCodeErrors('JavaScript', js, error.message, logElement);
+                const fixedJs = await fixCodeErrors('JavaScript', js, error.message, logElement);
+                // Update the JS editor with the fixed code
+                const jsEditor = document.querySelector('.js-editor');
+                if (jsEditor) {
+                    jsEditor.value = fixedJs;
+                }
             }
             
             // For HTML and CSS, we'd need a more complex validator
@@ -1031,4 +1035,4 @@ Please provide only the fixed code without any explanations or markdown formatti
             logMessage(logElement, `Error validating code: ${error.message}`, 'error');
         }
     }
-}); 
+});
