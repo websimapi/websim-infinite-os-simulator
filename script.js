@@ -1145,6 +1145,7 @@ body {
         const generateButton = contentElement.querySelector('.generate-os');
         const runButton = contentElement.querySelector('.run-os');
         const stopButton = contentElement.querySelector('.stop-os');
+        const clearLogButton = contentElement.querySelector('.clear-log');
         
         const htmlEditor = contentElement.querySelector('.html-editor');
         const cssEditor = contentElement.querySelector('.css-editor');
@@ -1155,14 +1156,50 @@ body {
         
         const vmFrame = contentElement.querySelector('.vm-frame');
         const logContent = contentElement.querySelector('.log-content');
+        const stepIndicators = contentElement.querySelectorAll('.step');
         
+        // Initialize code validation markers
+        const htmlValidMarker = document.createElement('div');
+        htmlValidMarker.className = 'validation-marker';
+        contentElement.querySelector('#html-panel').appendChild(htmlValidMarker);
+        
+        const cssValidMarker = document.createElement('div');
+        cssValidMarker.className = 'validation-marker';
+        contentElement.querySelector('#css-panel').appendChild(cssValidMarker);
+        
+        const jsValidMarker = document.createElement('div');
+        jsValidMarker.className = 'validation-marker';
+        contentElement.querySelector('#js-panel').appendChild(jsValidMarker);
+        
+        // State management
+        let currentGeneration = {
+            status: 'idle', // idle, generating, complete, error
+            validations: {
+                html: false,
+                css: false,
+                js: false,
+                integration: false
+            },
+            errors: {
+                html: [],
+                css: [],
+                js: [],
+                integration: []
+            }
+        };
+
         // Set default values based on OS template
         osTemplateSelect.addEventListener('change', function() {
             const templateType = this.value;
+            
+            // Reset validation states
+            resetValidationState();
+            
             if (templateType === 'custom') {
                 // Clear editors for custom template
                 osDescription.disabled = false;
-                osDescription.placeholder = "Describe your custom OS...";
+                osDescription.placeholder = "Describe your custom OS in detail...";
+                osDescription.value = "";
                 return;
             }
             
@@ -1172,36 +1209,47 @@ body {
             if (templateType === 'windows') {
                 primaryColorPicker.value = '#0078d7';
                 backgroundColorPicker.value = '#f0f0f0';
-                osDescription.value = "A Windows-like OS with a taskbar, start menu, and window system.";
+                osDescription.value = "A Windows-like OS with a taskbar, start menu, and window system. Should have desktop icons and support window management operations.";
                 
                 // Load template code
                 htmlEditor.value = OS.templates.windows.html;
                 cssEditor.value = OS.templates.windows.css;
                 jsEditor.value = OS.templates.windows.js;
+                
+                // Validate code
+                validateTemplateCode('windows');
             } else if (templateType === 'mac') {
                 primaryColorPicker.value = '#007aff';
                 backgroundColorPicker.value = '#f5f5f7';
-                osDescription.value = "A Mac-like OS with a dock, menu bar, and clean interface.";
+                osDescription.value = "A Mac-like OS with a dock, menu bar, and clean interface. Should have the classic Apple menu and dock with magnification effect.";
                 
                 // Load template code
                 htmlEditor.value = OS.templates.mac.html;
                 cssEditor.value = OS.templates.mac.css;
                 jsEditor.value = OS.templates.mac.js;
+                
+                // Validate code
+                validateTemplateCode('mac');
             } else if (templateType === 'linux') {
                 primaryColorPicker.value = '#5e2750';
                 backgroundColorPicker.value = '#2b0d56';
-                osDescription.value = "A Linux-like OS with a panel, application menu, and desktop.";
+                osDescription.value = "A Linux-like OS with a panel, application menu, and desktop. Should resemble Ubuntu with a left-side dock and top panel.";
                 
                 // Load template code
                 htmlEditor.value = OS.templates.linux.html;
                 cssEditor.value = OS.templates.linux.css;
                 jsEditor.value = OS.templates.linux.js;
+                
+                // Validate code
+                validateTemplateCode('linux');
             } else {
                 // Blank template
                 htmlEditor.value = '<div id="app">Your OS goes here</div>';
                 cssEditor.value = 'body {\n  font-family: sans-serif;\n  margin: 0;\n  padding: 20px;\n}';
                 jsEditor.value = '// Your OS JavaScript code';
                 osDescription.value = '';
+                
+                resetValidationState();
             }
         });
         
@@ -1218,6 +1266,17 @@ body {
                 codePanels.forEach(p => p.classList.remove('active'));
                 contentElement.querySelector(`#${tabName}-panel`).classList.add('active');
             });
+        });
+        
+        // Real-time code validation on editor changes
+        htmlEditor.addEventListener('input', debounce(() => validateHTML(htmlEditor.value, htmlValidMarker), 1000));
+        cssEditor.addEventListener('input', debounce(() => validateCSS(cssEditor.value, cssValidMarker), 1000));
+        jsEditor.addEventListener('input', debounce(() => validateJS(jsEditor.value, jsValidMarker), 1000));
+        
+        // Clear log button
+        clearLogButton.addEventListener('click', function() {
+            logContent.innerHTML = '';
+            logMessage(logContent, "Log cleared", 'info');
         });
         
         // Generate OS button
@@ -1238,12 +1297,23 @@ body {
                 return;
             }
             
+            // Reset validation state
+            resetValidationState();
+            
+            // Reset step indicators
+            stepIndicators.forEach(step => {
+                step.classList.remove('active', 'completed');
+            });
+            stepIndicators[0].classList.add('active');
+            
             // Disable buttons during generation
             generateButton.disabled = true;
-            generateButton.textContent = 'Generating...';
+            generateButton.innerHTML = '<div class="spinner"></div> Generating...';
+            runButton.disabled = true;
+            stopButton.disabled = true;
             
             try {
-                logMessage(logContent, 'Starting OS generation...', 'info');
+                logMessage(logContent, 'Starting OS generation process...', 'phase');
                 
                 // Enable progress tracking
                 const progressBarContainer = document.createElement('div');
@@ -1258,8 +1328,8 @@ body {
                     progressBar.style.width = `${percent}%`;
                 };
                 
-                // Generate OS using multi-pass approach
-                await generateMultiPassOS(
+                // Generate OS using enhanced multi-step approach
+                await enhancedMultiStepOSGeneration(
                     osType,
                     description,
                     { primaryColor, bgColor, features },
@@ -1267,17 +1337,22 @@ body {
                     cssEditor,
                     jsEditor,
                     logContent,
-                    updateProgress
+                    updateProgress,
+                    stepIndicators
                 );
                 
                 // Re-enable buttons
                 runButton.disabled = false;
-                stopButton.disabled = false;
+                stopButton.disabled = true; // Keep disabled until run is clicked
             } catch (error) {
                 logMessage(logContent, `Error generating OS: ${error.message}`, 'error');
+                // Show specific error details if available
+                if (error.details) {
+                    logMessage(logContent, `Error details: ${error.details}`, 'error');
+                }
             } finally {
                 generateButton.disabled = false;
-                generateButton.textContent = 'Generate OS';
+                generateButton.innerHTML = '<img src="ai_assistant.png" class="ai-icon" alt="AI">Generate OS';
             }
         });
         
@@ -1285,6 +1360,13 @@ body {
         runButton.addEventListener('click', function() {
             try {
                 logMessage(logContent, 'Running OS...', 'info');
+                
+                // Final validation before running
+                if (!currentGeneration.validations.html || !currentGeneration.validations.css || !currentGeneration.validations.js) {
+                    if (confirm('There are validation issues with your code. Run anyway?') === false) {
+                        return;
+                    }
+                }
                 
                 // Combine HTML, CSS, and JS
                 const html = htmlEditor.value;
@@ -1296,6 +1378,9 @@ body {
                     <!DOCTYPE html>
                     <html>
                     <head>
+                        <meta charset="UTF-8">
+                        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+                        <title>Generated OS</title>
                         <style>${css}</style>
                     </head>
                     <body>
@@ -1311,6 +1396,9 @@ body {
                 
                 vmFrame.src = url;
                 
+                // Enable stop button and disable run button
+                stopButton.disabled = false;
+                
                 logMessage(logContent, 'OS started successfully!', 'success');
             } catch (error) {
                 logMessage(logContent, `Error running OS: ${error.message}`, 'error');
@@ -1322,60 +1410,239 @@ body {
             try {
                 logMessage(logContent, 'Stopping OS...', 'info');
                 vmFrame.src = 'about:blank';
+                stopButton.disabled = true;
                 logMessage(logContent, 'OS stopped.', 'success');
             } catch (error) {
                 logMessage(logContent, `Error stopping OS: ${error.message}`, 'error');
             }
         });
         
+        // Preview controls
+        const refreshPreviewButton = contentElement.querySelector('.refresh-preview');
+        if (refreshPreviewButton) {
+            refreshPreviewButton.addEventListener('click', function() {
+                if (vmFrame.src && vmFrame.src !== 'about:blank') {
+                    vmFrame.src = vmFrame.src;
+                }
+            });
+        }
+        
         // Initialize with Windows template
         osTemplateSelect.value = 'windows';
         osTemplateSelect.dispatchEvent(new Event('change'));
+        
+        // Function to validate template code
+        function validateTemplateCode(templateType) {
+            if (!OS.templates[templateType]) return;
+            
+            // Validate HTML
+            validateHTML(OS.templates[templateType].html, htmlValidMarker);
+            
+            // Validate CSS
+            validateCSS(OS.templates[templateType].css, cssValidMarker);
+            
+            // Validate JS
+            validateJS(OS.templates[templateType].js, jsValidMarker);
+        }
+        
+        // Function to reset validation state
+        function resetValidationState() {
+            currentGeneration = {
+                status: 'idle',
+                validations: {
+                    html: false,
+                    css: false,
+                    js: false,
+                    integration: false
+                },
+                errors: {
+                    html: [],
+                    css: [],
+                    js: [],
+                    integration: []
+                }
+            };
+            
+            // Reset validation markers
+            htmlValidMarker.className = 'validation-marker';
+            htmlValidMarker.textContent = '';
+            
+            cssValidMarker.className = 'validation-marker';
+            cssValidMarker.textContent = '';
+            
+            jsValidMarker.className = 'validation-marker';
+            jsValidMarker.textContent = '';
+        }
+        
+        // Function to validate HTML
+        function validateHTML(html, marker) {
+            const issues = [];
+            
+            // Check for unclosed tags (simplified check)
+            const openTags = [];
+            const tagPattern = /<\/?([a-z][a-z0-9]*)\b[^>]*>/gi;
+            let match;
+            
+            while ((match = tagPattern.exec(html)) !== null) {
+                const fullTag = match[0];
+                const tagName = match[1].toLowerCase();
+                
+                // Skip self-closing tags
+                if (fullTag.endsWith('/>') || ['input', 'img', 'br', 'hr', 'meta', 'link'].includes(tagName)) {
+                    continue;
+                }
+                
+                // Check if opening or closing tag
+                if (fullTag.startsWith('</')) {
+                    // Closing tag
+                    if (openTags.length === 0 || openTags[openTags.length - 1] !== tagName) {
+                        issues.push(`Unexpected closing tag </span>`);
+                    } else {
+                        openTags.pop();
+                    }
+                } else {
+                    // Opening tag
+                    openTags.push(tagName);
+                }
+            }
+            
+            // Check for unclosed tags
+            if (openTags.length > 0) {
+                openTags.forEach(tag => {
+                    issues.push(`Unclosed tag <${tag}>`);
+                });
+            }
+            
+            // Check for HTML document tags that shouldn't be present
+            if (html.includes('<html') || html.includes('<!DOCTYPE') || html.includes('<head') || html.includes('<body')) {
+                issues.push("Contains document structure tags (html, doctype, head, body) that should not be included");
+            }
+            
+            // Update validation state
+            currentGeneration.validations.html = issues.length === 0;
+            currentGeneration.errors.html = issues;
+            
+            // Update marker
+            if (issues.length === 0) {
+                marker.className = 'validation-marker valid';
+                marker.textContent = 'Valid ✓';
+            } else {
+                marker.className = 'validation-marker invalid';
+                marker.textContent = `${issues.length} issue${issues.length > 1 ? 's' : ''}`;
+                
+                // Add tooltip
+                marker.title = issues.join('\n');
+            }
+            
+            return issues;
+        }
+        
+        // Function to validate CSS (simple validation)
+        function validateCSS(css, marker) {
+            const issues = [];
+            
+            // Check for unbalanced braces
+            let openBraces = 0;
+            for (let i = 0; i < css.length; i++) {
+                if (css[i] === '{') openBraces++;
+                if (css[i] === '}') openBraces--;
+                
+                if (openBraces < 0) {
+                    issues.push("Unbalanced braces: extra closing brace");
+                    break;
+                }
+            }
+            
+            if (openBraces > 0) {
+                issues.push("Unbalanced braces: missing closing brace");
+            }
+            
+            // Check for invalid color values
+            const colorRegex = /#([0-9A-F]{3}){1,2}\b|rgb\(\s*\d+\s*,\s*\d+\s*,\s*\d+\s*\)|rgba\(\s*\d+\s*,\s*\d+\s*,\s*\d+\s*,\s*(?:0|0?\.\d+|1)\s*\)/gi;
+            const colorMatches = css.match(colorRegex) || [];
+            
+            // Update validation state
+            currentGeneration.validations.css = issues.length === 0;
+            currentGeneration.errors.css = issues;
+            
+            // Update marker
+            if (issues.length === 0) {
+                marker.className = 'validation-marker valid';
+                marker.textContent = 'Valid ✓';
+            } else {
+                marker.className = 'validation-marker invalid';
+                marker.textContent = `${issues.length} issue${issues.length > 1 ? 's' : ''}`;
+                
+                // Add tooltip
+                marker.title = issues.join('\n');
+            }
+            
+            return issues;
+        }
+        
+        // Function to validate JavaScript
+        function validateJS(js, marker) {
+            const issues = [];
+            
+            try {
+                // Try to parse the JS to check for syntax errors
+                new Function(js);
+            } catch (error) {
+                issues.push(error.message);
+            }
+            
+            // Update validation state
+            currentGeneration.validations.js = issues.length === 0;
+            currentGeneration.errors.js = issues;
+            
+            // Update marker
+            if (issues.length === 0) {
+                marker.className = 'validation-marker valid';
+                marker.textContent = 'Valid ✓';
+            } else {
+                marker.className = 'validation-marker invalid';
+                marker.textContent = `${issues.length} issue${issues.length > 1 ? 's' : ''}`;
+                
+                // Add tooltip
+                marker.title = issues.join('\n');
+            }
+            
+            return issues;
+        }
+        
+        // Debounce function to limit validation frequency
+        function debounce(func, wait) {
+            let timeout;
+            return function() {
+                const context = this;
+                const args = arguments;
+                clearTimeout(timeout);
+                timeout = setTimeout(() => func.apply(context, args), wait);
+            };
+        }
     }
 
-    // Function to log messages in the VM
+    // Enhanced function to log messages in the VM with better formatting
     function logMessage(logElement, message, type = 'info') {
         const timestamp = new Date().toLocaleTimeString();
         const logEntry = document.createElement('div');
         logEntry.className = `log-entry log-${type}`;
-        logEntry.textContent = `[${timestamp}] ${message}`;
         
-        // Style based on message type
-        switch(type) {
-            case 'error':
-                logEntry.style.color = 'red';
-                break;
-            case 'success':
-                logEntry.style.color = 'green';
-                break;
-            case 'warning':
-                logEntry.style.color = 'orange';
-                break;
-            default:
-                logEntry.style.color = 'blue';
+        // For phase messages, add extra styling
+        if (type === 'phase') {
+            logEntry.innerHTML = `<strong>[${timestamp}] ${message}</strong>`;
+        } else {
+            logEntry.innerHTML = `[${timestamp}] ${message}`;
         }
         
         logElement.appendChild(logEntry);
         logElement.scrollTop = logElement.scrollHeight;
     }
 
-    // Multi-pass OS generation with improved prompts and templates
-    async function generateMultiPassOS(osType, description, options, htmlEditor, cssEditor, jsEditor, logElement, updateProgress) {
+    // Enhanced multi-step OS generation with improved validation
+    async function enhancedMultiStepOSGeneration(osType, description, options, htmlEditor, cssEditor, jsEditor, logElement, updateProgress, stepIndicators) {
         const { primaryColor, bgColor, features } = options;
         
-        // Create a base prompt with details about the OS to be generated
-        const basePrompt = `OS Type: ${osType}
-Description: ${description}
-Primary Color: ${primaryColor}
-Background Color: ${bgColor}
-Features: ${Object.entries(features).filter(([_, enabled]) => enabled).map(([feature]) => feature).join(', ')}
-
-Create a web-based operating system simulation with the following characteristics:
-- Clean, modern UI consistent with the ${osType} style
-- Responsive layout
-- Interactive elements
-- Core OS functionality`;
-
         // If using a template, we'll just customize it
         if (osType !== 'custom' && osType !== 'blank') {
             logMessage(logElement, `Using ${osType} template as base...`, 'info');
@@ -1394,60 +1661,150 @@ Create a web-based operating system simulation with the following characteristic
             jsEditor.value = js;
             
             logMessage(logElement, `Template customized with selected colors and options.`, 'success');
+            
+            // Validate all components
+            await validateAllComponents(htmlEditor, cssEditor, jsEditor, logElement);
+            
             updateProgress(100);
+            
+            // Update step indicators
+            stepIndicators.forEach(step => step.classList.add('completed'));
+            
             return;
         }
         
-        // For custom OS, we'll generate each component with multiple passes
+        // For custom OS, we'll use an enhanced multi-step generation
         
-        // PASS 1: Generate initial structure (HTML)
-        logMessage(logElement, "PASS 1: Generating HTML structure...", 'info');
+        // Create a base prompt with details about the OS to be generated
+        const basePrompt = `OS Type: ${osType === 'custom' ? 'Custom' : 'Blank'}
+Description: ${description}
+Primary Color: ${primaryColor}
+Background Color: ${bgColor}
+Features: ${Object.entries(features).filter(([_, enabled]) => enabled).map(([feature]) => feature).join(', ')}
+
+You are creating a web-based operating system simulation with these characteristics:
+- Clean, modern UI with a cohesive design
+- Interactive elements that respond to user actions
+- Core OS functionality like window management, taskbar/dock, etc.
+- Visual styling using the specified colors`;
+
+        // STEP 1: Initial Planning & Architecture
+        logMessage(logElement, "STEP 1: Planning OS Architecture", 'phase');
         updateProgress(10);
+        stepIndicators[0].classList.add('active');
+        
+        // Generate OS architecture plan with multiple attempts if needed
+        const architecturePlan = await generateWithRetry(
+            "Planning", 
+            `${basePrompt}
+
+Before writing any code, create a clear plan for this operating system.
+Define:
+1. The core UI components (desktop, taskbar/dock, windows, etc.)
+2. The interaction model (how users will interact with the OS)
+3. The feature set (what functionality will be included)
+4. The technical architecture (how components will communicate)
+
+Do NOT write any code yet. Just create a structured plan.`,
+            logElement,
+            3
+        );
+        
+        // Log the architecture plan
+        logMessage(logElement, "Architecture planning complete", 'success');
+        logMessage(logElement, "Components identified and structured", 'info');
+        
+        // STEP 2: Generate HTML Structure
+        logMessage(logElement, "STEP 2: Generating HTML Structure", 'phase');
+        updateProgress(25);
+        stepIndicators[0].classList.remove('active');
+        stepIndicators[0].classList.add('completed');
+        stepIndicators[1].classList.add('active');
         
         await generateOSComponent(
             "HTML", 
             htmlEditor,
             `${basePrompt}
 
-Generate the HTML structure for this OS. Focus on creating a clean, semantic structure that includes all the main UI components described.
-Include placeholder elements for components like desktop, taskbar/dock, windows, menus, etc. as appropriate for the OS type.
-Do not include <html>, <head>, or <body> tags - just the content that would go inside the body.`,
-            logElement
+OS Architecture Plan:
+${architecturePlan}
+
+Generate ONLY the HTML structure for this OS based on the architecture plan.
+Create a clean, semantic structure with appropriate IDs and classes for styling and JavaScript interaction.
+Include all necessary UI components like desktop, taskbar/dock, windows, etc.
+Use appropriate HTML5 elements for semantic structure.
+Do NOT include <html>, <head>, or <body> tags - just the content that would go inside the body.`,
+            logElement,
+            3 // max retries
         );
         
-        updateProgress(30);
+        // Validate HTML
+        const htmlIssues = validateHTML(htmlEditor.value, document.querySelector('.validation-marker'));
+        if (htmlIssues.length > 0) {
+            logMessage(logElement, `Found ${htmlIssues.length} HTML issues. Attempting to fix...`, 'warning');
+            
+            // Fix HTML issues
+            await fixCodeIssues("HTML", htmlEditor, htmlIssues, logElement);
+        } else {
+            logMessage(logElement, "HTML validation passed", 'success');
+        }
         
-        // PASS 2: Generate styling (CSS)
-        logMessage(logElement, "PASS 2: Generating CSS styling...", 'info');
+        // STEP 3: Generate CSS Styling
+        logMessage(logElement, "STEP 3: Generating CSS Styling", 'phase');
+        updateProgress(45);
+        stepIndicators[1].classList.remove('active');
+        stepIndicators[1].classList.add('completed');
+        stepIndicators[2].classList.add('active');
         
-        // Pass HTML to CSS generation for context
         await generateOSComponent(
             "CSS", 
             cssEditor,
             `${basePrompt}
 
+OS Architecture Plan:
+${architecturePlan}
+
 HTML Structure:
 ${htmlEditor.value}
 
-Generate the CSS styling for this OS based on the HTML structure above. 
-Use the primary color (${primaryColor}) for interactive elements, headers, etc.
-Use the background color (${bgColor}) for the desktop/main background.
-Create a visually appealing design that matches the OS type style.
-Include styles for all elements in the HTML.
-Focus on a clean, professional look with attention to details like hover states, transitions, etc.`,
-            logElement
+Generate ONLY the CSS styling for this OS based on the architecture plan and HTML structure.
+Create a cohesive visual design using:
+- Primary color (${primaryColor}) for interactive elements, accents, etc.
+- Background color (${bgColor}) for the desktop/main background.
+- Appropriate styling for all UI components (windows, taskbar/dock, buttons, etc.)
+- Visual feedback for interactive elements (hover, active states)
+- Clean transitions and animations where appropriate
+
+Ensure the styling is comprehensive, covering all elements in the HTML structure.`,
+            logElement,
+            3 // max retries
         );
         
-        updateProgress(60);
+        // Validate CSS
+        const cssIssues = validateCSS(cssEditor.value, document.querySelector('#css-panel .validation-marker'));
+        if (cssIssues.length > 0) {
+            logMessage(logElement, `Found ${cssIssues.length} CSS issues. Attempting to fix...`, 'warning');
+            
+            // Fix CSS issues
+            await fixCodeIssues("CSS", cssEditor, cssIssues, logElement);
+        } else {
+            logMessage(logElement, "CSS validation passed", 'success');
+        }
         
-        // PASS 3: Generate functionality (JavaScript)
-        logMessage(logElement, "PASS 3: Generating JavaScript functionality...", 'info');
+        // STEP 4: Generate JavaScript Functionality
+        logMessage(logElement, "STEP 4: Generating JavaScript Functionality", 'phase');
+        updateProgress(65);
+        stepIndicators[2].classList.remove('active');
+        stepIndicators[2].classList.add('completed');
+        stepIndicators[3].classList.add('active');
         
-        // Pass both HTML and CSS to JS generation for context
         await generateOSComponent(
             "JavaScript", 
             jsEditor,
             `${basePrompt}
+
+OS Architecture Plan:
+${architecturePlan}
 
 HTML Structure:
 ${htmlEditor.value}
@@ -1455,31 +1812,56 @@ ${htmlEditor.value}
 CSS Styling:
 ${cssEditor.value}
 
-Generate JavaScript code to make this OS interactive and functional. Include code for:
-1. Basic window management (opening, closing, minimizing, moving windows if applicable)
-2. Menu interactions (start menu, dropdown menus, etc.)
-3. Clock functionality if a clock is present
-4. Any other interactive elements shown in the HTML
-Focus on creating clean, well-structured code with event listeners for user interactions.
-Make sure the code is compatible with modern browsers and doesn't use any external libraries.`,
-            logElement
+Generate ONLY the JavaScript code to make this OS interactive and functional.
+Focus on:
+1. Core window management (creating, opening, closing, minimizing, moving windows)
+2. UI interactions (menus, buttons, taskbar/dock)
+3. System functionality (clock, notifications, etc.)
+4. Event handling for all interactive elements
+
+Ensure the code is well-structured, commented where necessary, and follows best practices.
+The code should initialize when the document is loaded and not rely on any external libraries.`,
+            logElement,
+            3 // max retries
         );
         
-        updateProgress(80);
+        // Validate JavaScript
+        const jsIssues = validateJS(jsEditor.value, document.querySelector('#js-panel .validation-marker'));
+        if (jsIssues.length > 0) {
+            logMessage(logElement, `Found ${jsIssues.length} JavaScript issues. Attempting to fix...`, 'warning');
+            
+            // Fix JavaScript issues
+            await fixCodeIssues("JavaScript", jsEditor, jsIssues, logElement);
+        } else {
+            logMessage(logElement, "JavaScript validation passed", 'success');
+        }
         
-        // PASS 4: Validation and Refinement
-        logMessage(logElement, "PASS 4: Validating and refining code...", 'info');
+        // STEP 5: Integration Validation & Enhancement
+        logMessage(logElement, "STEP 5: Integration Validation & Enhancement", 'phase');
+        updateProgress(85);
+        stepIndicators[3].classList.remove('active');
+        stepIndicators[3].classList.add('completed');
+        stepIndicators[4].classList.add('active');
         
-        await validateAndRefineCode(htmlEditor, cssEditor, jsEditor, logElement);
+        // Validate all components together
+        await validateAndEnhanceIntegration(htmlEditor, cssEditor, jsEditor, logElement);
+        
+        // STEP 6: Final Polishing
+        logMessage(logElement, "STEP 6: Final Polishing", 'phase');
+        updateProgress(95);
+        stepIndicators[4].classList.remove('active');
+        stepIndicators[4].classList.add('completed');
+        
+        // Final polish and bug fixing
+        await finalPolish(htmlEditor, cssEditor, jsEditor, logElement);
         
         updateProgress(100);
-        
-        logMessage(logElement, "OS generation complete! Click 'Run OS' to test it.", 'success');
+        logMessage(logElement, "OS generation successfully completed!", 'success');
+        logMessage(logElement, "Click 'Run OS' to test your generated operating system", 'info');
     }
 
-    // Function to generate a specific OS component with improved prompting
-    async function generateOSComponent(componentType, editor, prompt, logElement) {
-        const maxRetries = 3;
+    // Function to generate a specific OS component with retry capability
+    async function generateOSComponent(componentType, editor, prompt, logElement, maxRetries = 3) {
         let retry = 0;
         let success = false;
         
@@ -1487,12 +1869,11 @@ Make sure the code is compatible with modern browsers and doesn't use any extern
             try {
                 logMessage(logElement, `Generating ${componentType} code (attempt ${retry + 1}/${maxRetries})...`, 'info');
                 
-                // Use more detailed system prompt to get better quality code
-                const systemPrompt = `You are an expert OS developer specializing in creating web-based operating system simulations.
+                // Enhanced system prompt with more detailed guidance
+                const systemPrompt = `You are an expert OS developer specializing in web-based operating system simulations.
 You write clean, well-structured, and functional code that works in modern browsers.
-Your code should be elegant, efficient, and follow best practices.
-Focus on creating realistic, interactive UI components that behave like a real operating system.
-Always respond with raw code only, without any markdown formatting or code block markers.`;
+Your code is elegant, efficient, and follows best practices.
+Generate ONLY raw ${componentType} code with no explanation, no markdown formatting, and no code block markers.`;
 
                 // Use the LLM to generate code
                 const completion = await websim.chat.completions.create({
@@ -1511,8 +1892,8 @@ Always respond with raw code only, without any markdown formatting or code block
                 // Get the generated code and clean it
                 let generatedCode = completion.content.trim();
                 
-                // Remove any markdown code block markers
-                generatedCode = removeCodeBlockMarkers(generatedCode, componentType);
+                // Clean up markdown code blocks if they exist
+                generatedCode = cleanGeneratedCode(generatedCode, componentType);
                 
                 // Update the editor with the cleaned code
                 editor.value = generatedCode;
@@ -1533,160 +1914,94 @@ Always respond with raw code only, without any markdown formatting or code block
         }
     }
 
-    // Helper function to remove code block markers from generated code
-    function removeCodeBlockMarkers(code, componentType) {
-        // Remove opening code block markers like ```html, ```css, ```js, ```javascript, etc.
-        const langPattern = new RegExp(`\`\`\`(?:${componentType.toLowerCase()}|html|css|js|javascript)?\n?`, 'gi');
-        code = code.replace(langPattern, '');
+    // Improved function to clean generated code
+    function cleanGeneratedCode(code, type) {
+        // Define patterns to match code blocks for different types
+        const patterns = {
+            'HTML': /```html\s*([\s\S]*?)```|HTML:?\s*([\s\S]*?)(?=CSS:?|JavaScript:?|```css|```js|$)/i,
+            'CSS': /```css\s*([\s\S]*?)```|CSS:?\s*([\s\S]*?)(?=HTML:?|JavaScript:?|```html|```js|$)/i,
+            'JavaScript': /```(?:js|javascript)\s*([\s\S]*?)```|JavaScript:?\s*([\s\S]*?)(?=HTML:?|CSS:?|```html|```css|$)/i
+        };
         
-        // Remove generic closing code block markers like ```
-        code = code.replace(/\`\`\`\n?/g, '');
+        // Check if the code is wrapped in a code block
+        const pattern = patterns[type] || /```(?:\w+)?\s*([\s\S]*?)```/i;
+        let cleanedCode = code;
         
-        return code;
-    }
-
-    // Function to validate and refine the generated code
-    async function validateAndRefineCode(htmlEditor, cssEditor, jsEditor, logElement) {
-        logMessage(logElement, "Starting code validation and refinement...", 'info');
-        
-        // Validate and fix HTML
-        const htmlIssues = validateHTML(htmlEditor.value);
-        if (htmlIssues.length > 0) {
-            logMessage(logElement, `Found ${htmlIssues.length} issues in HTML. Attempting to fix...`, 'warning');
-            const fixedHtml = await fixCodeIssues("HTML", htmlEditor.value, htmlIssues, logElement);
-            htmlEditor.value = fixedHtml;
-        } else {
-            logMessage(logElement, "HTML validation passed.", 'success');
-        }
-        
-        // Validate and fix JavaScript
-        try {
-            // Try to parse the JS to check for syntax errors
-            new Function(jsEditor.value);
-            logMessage(logElement, "JavaScript syntax is valid.", 'success');
-        } catch (error) {
-            logMessage(logElement, `JavaScript syntax error: ${error.message}`, 'error');
-            
-            // Fix JS issues
-            const fixedJs = await fixCodeIssues("JavaScript", jsEditor.value, [error.message], logElement);
-            jsEditor.value = fixedJs;
-        }
-        
-        // Enhancement pass - make sure all components work together
-        logMessage(logElement, "Running final enhancement pass to ensure all components work together...", 'info');
-        
-        const enhancementPrompt = `Review and enhance this operating system code to ensure all components work together properly:
-
-HTML:
-${htmlEditor.value}
-
-CSS:
-${cssEditor.value}
-
-JavaScript:
-${jsEditor.value}
-
-Please check for and fix any issues with:
-1. Element IDs and class references between HTML and JS
-2. Missing event handlers
-3. Incomplete functionality
-4. Cross-component compatibility
-
-Return only the fixed JavaScript code without any comments or explanations.`;
-
-        try {
-            // Enhance the JavaScript to ensure components work together
-            const completion = await websim.chat.completions.create({
-                messages: [
-                    {
-                        role: "system",
-                        content: "You are an expert in web application debugging and enhancement. Fix and improve the provided code to ensure it works correctly as a cohesive system."
-                    },
-                    {
-                        role: "user",
-                        content: enhancementPrompt
-                    }
-                ]
-            });
-            
-            // Update the JS with enhanced code
-            const enhancedJs = removeCodeBlockMarkers(completion.content, "JavaScript");
-            jsEditor.value = enhancedJs;
-            
-            logMessage(logElement, "Final enhancement completed. Code is ready to run.", 'success');
-        } catch (error) {
-            logMessage(logElement, `Enhancement error: ${error.message}. Using current code.`, 'warning');
-        }
-    }
-
-    // Function to validate HTML (simple validation)
-    function validateHTML(html) {
-        const issues = [];
-        
-        // Check for unclosed tags (simplified check)
-        const openTags = [];
-        const tagPattern = /<\/?([a-z][a-z0-9]*)\b[^>]*>/gi;
-        let match;
-        
-        while ((match = tagPattern.exec(html)) !== null) {
-            const fullTag = match[0];
-            const tagName = match[1].toLowerCase();
-            
-            // Skip self-closing tags
-            if (fullTag.endsWith('/>') || ['input', 'img', 'br', 'hr', 'meta', 'link'].includes(tagName)) {
-                continue;
+        // If there are code blocks, extract the content from them
+        const matches = code.match(pattern);
+        if (matches && matches.length > 0) {
+            // Extract the content from the first code block
+            const match = pattern.exec(code);
+            if (match && match[1]) {
+                cleanedCode = match[1].trim();
             }
-            
-            // Check if opening or closing tag
-            if (fullTag.startsWith('</')) {
-                // Closing tag
-                if (openTags.length === 0 || openTags[openTags.length - 1] !== tagName) {
-                    issues.push(`Unexpected closing tag </span>`);
-                } else {
-                    openTags.pop();
+        }
+        
+        // Remove any remaining code block markers
+        cleanedCode = cleanedCode.replace(/```\w*\n?/g, '').replace(/```/g, '');
+        
+        return cleanedCode;
+    }
+
+    // Function to generate with retry mechanism and error handling
+    async function generateWithRetry(taskName, prompt, logElement, maxRetries = 3) {
+        let retry = 0;
+        
+        while (retry < maxRetries) {
+            try {
+                logMessage(logElement, `${taskName} (attempt ${retry + 1}/${maxRetries})...`, 'info');
+                
+                const completion = await websim.chat.completions.create({
+                    messages: [
+                        {
+                            role: "system",
+                            content: `You are an expert OS architect focusing on clarity and completeness. Provide detailed, structured responses.`
+                        },
+                        {
+                            role: "user",
+                            content: prompt
+                        }
+                    ]
+                });
+                
+                return completion.content.trim();
+            } catch (error) {
+                retry++;
+                logMessage(logElement, `Error in ${taskName}: ${error.message}`, 'error');
+                
+                if (retry >= maxRetries) {
+                    throw new Error(`Failed ${taskName} after ${maxRetries} attempts.`);
                 }
-            } else {
-                // Opening tag
-                openTags.push(tagName);
+                
+                // Exponential backoff
+                const delay = 1000 * Math.pow(2, retry - 1);
+                await new Promise(resolve => setTimeout(resolve, delay));
             }
         }
-        
-        // Check for unclosed tags
-        if (openTags.length > 0) {
-            openTags.forEach(tag => {
-                issues.push(`Unclosed tag <${tag}>`);
-            });
-        }
-        
-        // Check for HTML document tags that shouldn't be present
-        if (html.includes('<html') || html.includes('<!DOCTYPE') || html.includes('<head') || html.includes('<body')) {
-            issues.push("Contains document structure tags (html, doctype, head, body) that should not be included");
-        }
-        
-        return issues;
     }
 
-    // Function to fix code issues using LLM
-    async function fixCodeIssues(componentType, code, issues, logElement) {
+    // Function to fix code issues using AI
+    async function fixCodeIssues(componentType, editor, issues, logElement) {
         logMessage(logElement, `Attempting to fix ${componentType} issues...`, 'info');
         
         try {
             const issuesText = issues.join('\n- ');
+            const currentCode = editor.value;
             
             const prompt = `Fix the following ${componentType} code that has these issues:
 - ${issuesText}
 
-Code to fix:
-${code}
+Current code:
+${currentCode}
 
-Return only the fixed code without any comments, explanations, or markdown code blocks.`;
+Return ONLY the fixed code without any explanations, comments, or markdown formatting.`;
 
             // Use the LLM to fix the code
             const completion = await websim.chat.completions.create({
                 messages: [
                     {
                         role: "system",
-                        content: `You are an expert in fixing ${componentType} code issues. Return only the fixed code without any additional text or markdown formatting.`
+                        content: `You are an expert in fixing ${componentType} code issues. Return only the fixed code without any additional text, explanations, or markdown formatting.`
                     },
                     {
                         role: "user",
@@ -1697,13 +2012,330 @@ Return only the fixed code without any comments, explanations, or markdown code 
 
             // Clean up the fixed code
             let fixedCode = completion.content.trim();
-            fixedCode = removeCodeBlockMarkers(fixedCode, componentType);
+            fixedCode = cleanGeneratedCode(fixedCode, componentType);
 
-            logMessage(logElement, `${componentType} code fixed!`, 'success');
-            return fixedCode;
+            // Update the editor
+            editor.value = fixedCode;
+            
+            logMessage(logElement, `${componentType} code fixed successfully!`, 'success');
+            return true;
         } catch (error) {
             logMessage(logElement, `Error fixing ${componentType} code: ${error.message}`, 'error');
-            return code; // Return the original code if fixing fails
+            return false;
         }
     }
-});
+
+    // Function to validate and enhance the integration between HTML/CSS/JS
+    async function validateAndEnhanceIntegration(htmlEditor, cssEditor, jsEditor, logElement) {
+        logMessage(logElement, "Validating integration between HTML, CSS, and JavaScript...", 'info');
+        
+        try {
+            const html = htmlEditor.value;
+            const css = cssEditor.value;
+            const js = jsEditor.value;
+            
+            // Check for element ID/class consistency
+            const htmlIds = extractIds(html);
+            const jsIds = findReferencedIds(js);
+            const htmlClasses = extractClasses(html);
+            const jsClasses = findReferencedClasses(js);
+            
+            const missingIds = jsIds.filter(id => !htmlIds.includes(id));
+            const missingClasses = jsClasses.filter(cls => !htmlClasses.includes(cls));
+            
+            if (missingIds.length > 0 || missingClasses.length > 0) {
+                logMessage(logElement, "Found integration issues between HTML and JavaScript:", 'warning');
+                
+                if (missingIds.length > 0) {
+                    logMessage(logElement, `JavaScript references IDs that don't exist in HTML: ${missingIds.join(', ')}`, 'warning');
+                }
+                
+                if (missingClasses.length > 0) {
+                    logMessage(logElement, `JavaScript references classes that don't exist in HTML: ${missingClasses.join(', ')}`, 'warning');
+                }
+                
+                // Fix integration issues
+                await enhanceIntegration(htmlEditor, cssEditor, jsEditor, { missingIds, missingClasses }, logElement);
+            } else {
+                logMessage(logElement, "Integration validation passed!", 'success');
+            }
+            
+            // Enhance code integration
+            logMessage(logElement, "Enhancing code integration and fixing any remaining issues...", 'info');
+            await enhanceIntegration(htmlEditor, cssEditor, jsEditor, null, logElement);
+            
+        } catch (error) {
+            logMessage(logElement, `Error during integration validation: ${error.message}`, 'error');
+        }
+    }
+
+    // Function to extract all IDs from HTML
+    function extractIds(html) {
+        const idRegex = /id=["']([^"']+)["']/g;
+        const ids = [];
+        let match;
+        
+        while ((match = idRegex.exec(html)) !== null) {
+            ids.push(match[1]);
+        }
+        
+        return ids;
+    }
+
+    // Function to extract all classes from HTML
+    function extractClasses(html) {
+        const classRegex = /class=["']([^"']+)["']/g;
+        const classes = [];
+        let match;
+        
+        while ((match = classRegex.exec(html)) !== null) {
+            // Split multiple classes within a single class attribute
+            const classNames = match[1].split(/\s+/);
+            classes.push(...classNames);
+        }
+        
+        return [...new Set(classes)]; // Remove duplicates
+    }
+
+    // Function to find IDs referenced in JavaScript
+    function findReferencedIds(js) {
+        // Look for common patterns like getElementById, querySelector('#id'), etc.
+        const idPatterns = [
+            /getElementById\(["']([^"']+)["']\)/g,
+            /querySelector\(["']#([^"']+)["']\)/g,
+            /querySelectorAll\(["']#([^"']+)["']\)/g
+        ];
+        
+        const ids = [];
+        
+        idPatterns.forEach(pattern => {
+            let match;
+            while ((match = pattern.exec(js)) !== null) {
+                ids.push(match[1]);
+            }
+        });
+        
+        return [...new Set(ids)]; // Remove duplicates
+    }
+
+    // Function to find classes referenced in JavaScript
+    function findReferencedClasses(js) {
+        // Look for common patterns like getElementsByClassName, querySelector('.class'), etc.
+        const classPatterns = [
+            /getElementsByClassName\(["']([^"']+)["']\)/g,
+            /querySelector\(["']\.([^"']+)["']\)/g,
+            /querySelectorAll\(["']\.([^"']+)["']\)/g
+        ];
+        
+        const classes = [];
+        
+        classPatterns.forEach(pattern => {
+            let match;
+            while ((match = pattern.exec(js)) !== null) {
+                // Handle potential multi-class selectors like '.class1.class2'
+                const classNames = match[1].split('.');
+                classes.push(...classNames);
+            }
+        });
+        
+        return [...new Set(classes)]; // Remove duplicates
+    }
+
+    // Function to enhance integration between components
+    async function enhanceIntegration(htmlEditor, cssEditor, jsEditor, issues, logElement) {
+        try {
+            let issuesText = "";
+            if (issues) {
+                if (issues.missingIds.length > 0) {
+                    issuesText += `Missing HTML IDs referenced in JavaScript: ${issues.missingIds.join(', ')}\n`;
+                }
+                if (issues.missingClasses.length > 0) {
+                    issuesText += `Missing HTML classes referenced in JavaScript: ${issues.missingClasses.join(', ')}\n`;
+                }
+            }
+            
+            const prompt = `Enhance the integration between these HTML, CSS, and JavaScript components.
+${issuesText ? `Fix these specific issues:\n${issuesText}\n` : ''}
+Ensure all code works together seamlessly, with proper event handling and interaction.
+
+HTML:
+${htmlEditor.value}
+
+CSS:
+${cssEditor.value}
+
+JavaScript:
+${jsEditor.value}
+
+Analyze and enhance all three components to ensure they work together properly.
+1. Fix any identifier mismatches (IDs, classes) between HTML and JavaScript
+2. Ensure CSS selectors match HTML elements
+3. Fix any missing event handlers or incomplete functionality
+4. Add any missing functionality needed for core OS features
+5. Implement proper initialization in the JavaScript
+
+Return all three components (HTML, CSS, JavaScript) fixed and enhanced.`;
+
+            const completion = await websim.chat.completions.create({
+                messages: [
+                    {
+                        role: "system",
+                        content: "You are an expert in web application integration, ensuring HTML, CSS, and JavaScript work together perfectly. Return the enhanced code for all three components."
+                    },
+                    {
+                        role: "user",
+                        content: prompt
+                    }
+                ]
+            });
+
+            // Parse the response to separate HTML, CSS, and JS
+            const response = completion.content;
+            
+            // Try to extract components using pattern matching
+            const htmlMatch = /```html\s*([\s\S]*?)```|HTML:?\s*([\s\S]*?)(?=CSS:?|JavaScript:?|```css|```js|$)/i.exec(response);
+            const cssMatch = /```css\s*([\s\S]*?)```|CSS:?\s*([\s\S]*?)(?=HTML:?|JavaScript:?|```html|```js|$)/i.exec(response);
+            const jsMatch = /```(?:js|javascript)\s*([\s\S]*?)```|JavaScript:?\s*([\s\S]*?)(?=HTML:?|CSS:?|```html|```css|$)/i.exec(response);
+            
+            if (htmlMatch) {
+                const htmlCode = cleanGeneratedCode(htmlMatch[1] || htmlMatch[2] || "", "HTML");
+                if (htmlCode.trim().length > 0) {
+                    htmlEditor.value = htmlCode;
+                    logMessage(logElement, "HTML code enhanced successfully", 'success');
+                }
+            }
+            
+            if (cssMatch) {
+                const cssCode = cleanGeneratedCode(cssMatch[1] || cssMatch[2] || "", "CSS");
+                if (cssCode.trim().length > 0) {
+                    cssEditor.value = cssCode;
+                    logMessage(logElement, "CSS code enhanced successfully", 'success');
+                }
+            }
+            
+            if (jsMatch) {
+                const jsCode = cleanGeneratedCode(jsMatch[1] || jsMatch[2] || "", "JavaScript");
+                if (jsCode.trim().length > 0) {
+                    jsEditor.value = jsCode;
+                    logMessage(logElement, "JavaScript code enhanced successfully", 'success');
+                }
+            }
+            
+            logMessage(logElement, "Integration enhancement complete", 'success');
+        } catch (error) {
+            logMessage(logElement, `Error enhancing integration: ${error.message}`, 'error');
+        }
+    }
+
+    // Function for final polish and bug fixing
+    async function finalPolish(htmlEditor, cssEditor, jsEditor, logElement) {
+        logMessage(logElement, "Performing final polish and bug fixing...", 'info');
+        
+        try {
+            const prompt = `Perform a final polish on this web-based OS simulation code.
+Focus on:
+1. Bug fixes for any remaining issues
+2. Performance optimization
+3. Code readability and organization
+4. Browser compatibility
+5. Ensuring a professional look and feel
+
+HTML:
+${htmlEditor.value}
+
+CSS:
+${cssEditor.value}
+
+JavaScript:
+${jsEditor.value}
+
+Make targeted improvements without changing the core functionality. Return all three enhanced components.`;
+
+            const completion = await websim.chat.completions.create({
+                messages: [
+                    {
+                        role: "system",
+                        content: "You are an expert in web application polishing and optimization. Make final improvements to ensure the code is robust, efficient, and professional."
+                    },
+                    {
+                        role: "user",
+                        content: prompt
+                    }
+                ]
+            });
+            
+            // Parse the response to separate HTML, CSS, and JS
+            const response = completion.content;
+            
+            // Try to extract components using pattern matching
+            const htmlMatch = /```html\s*([\s\S]*?)```|HTML:?\s*([\s\S]*?)(?=CSS:?|JavaScript:?|```css|```js|$)/i.exec(response);
+            const cssMatch = /```css\s*([\s\S]*?)```|CSS:?\s*([\s\S]*?)(?=HTML:?|JavaScript:?|```html|```js|$)/i.exec(response);
+            const jsMatch = /```(?:js|javascript)\s*([\s\S]*?)```|JavaScript:?\s*([\s\S]*?)(?=HTML:?|CSS:?|```html|```css|$)/i.exec(response);
+            
+            if (htmlMatch) {
+                const htmlCode = cleanGeneratedCode(htmlMatch[1] || htmlMatch[2] || "", "HTML");
+                if (htmlCode.trim().length > 0) {
+                    htmlEditor.value = htmlCode;
+                }
+            }
+            
+            if (cssMatch) {
+                const cssCode = cleanGeneratedCode(cssMatch[1] || cssMatch[2] || "", "CSS");
+                if (cssCode.trim().length > 0) {
+                    cssEditor.value = cssCode;
+                }
+            }
+            
+            if (jsMatch) {
+                const jsCode = cleanGeneratedCode(jsMatch[1] || jsMatch[2] || "", "JavaScript");
+                if (jsCode.trim().length > 0) {
+                    jsEditor.value = jsCode;
+                }
+            }
+            
+            logMessage(logElement, "Final polish complete - OS code is ready to run!", 'success');
+        } catch (error) {
+            logMessage(logElement, `Error during final polish: ${error.message}`, 'error');
+        }
+    }
+
+    // Function to validate all components at once
+    async function validateAllComponents(htmlEditor, cssEditor, jsEditor, logElement) {
+        try {
+            // Validate HTML
+            const htmlIssues = validateHTML(htmlEditor.value, document.querySelector('#html-panel .validation-marker'));
+            
+            // Validate CSS
+            const cssIssues = validateCSS(cssEditor.value, document.querySelector('#css-panel .validation-marker'));
+            
+            // Validate JavaScript
+            const jsIssues = validateJS(jsEditor.value, document.querySelector('#js-panel .validation-marker'));
+            
+            // If there are issues, log them
+            const totalIssues = htmlIssues.length + cssIssues.length + jsIssues.length;
+            if (totalIssues > 0) {
+                logMessage(logElement, `Validation found ${totalIssues} total issues across components.`, 'warning');
+                
+                if (htmlIssues.length > 0) {
+                    logMessage(logElement, `HTML issues: ${htmlIssues.length}`, 'warning');
+                }
+                
+                if (cssIssues.length > 0) {
+                    logMessage(logElement, `CSS issues: ${cssIssues.length}`, 'warning');
+                }
+                
+                if (jsIssues.length > 0) {
+                    logMessage(logElement, `JavaScript issues: ${jsIssues.length}`, 'warning');
+                }
+                
+                return false;
+            } else {
+                logMessage(logElement, "All components validated successfully!", 'success');
+                return true;
+            }
+        } catch (error) {
+            logMessage(logElement, `Error during validation: ${error.message}`, 'error');
+            return false;
+        }
+    }
+}); 

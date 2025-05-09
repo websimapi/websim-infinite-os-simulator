@@ -446,6 +446,8 @@ body {
     height: 100%;
     display: flex;
     overflow: hidden;
+    background-color: #f8f9fa;
+    border-radius: 5px;
 }
 
 .vm-left-panel {
@@ -454,6 +456,8 @@ body {
     flex-direction: column;
     border-right: 1px solid #ddd;
     background-color: #f5f5f5;
+    height: 100%;
+    overflow: hidden;
 }
 
 .vm-right-panel {
@@ -461,42 +465,66 @@ body {
     display: flex;
     flex-direction: column;
     overflow: hidden;
+    background-color: #fff;
 }
 
 .vm-config {
-    padding: 10px;
+    padding: 15px;
     overflow-y: auto;
+    max-height: 60%;
+}
+
+.vm-config-header {
+    display: flex;
+    align-items: center;
+    margin-bottom: 15px;
+}
+
+.vm-config-header img {
+    width: 32px;
+    height: 32px;
+    margin-right: 10px;
 }
 
 .vm-config h3, .vm-config h4 {
-    margin-bottom: 10px;
+    margin-bottom: 12px;
     color: #333;
 }
 
 .vm-config h4 {
-    margin-top: 15px;
+    margin-top: 18px;
+    color: #0078d7;
+    border-bottom: 1px solid #e0e0e0;
+    padding-bottom: 5px;
 }
 
 .os-template-select {
     width: 100%;
-    padding: 5px;
+    padding: 8px;
     margin-bottom: 15px;
     border: 1px solid #ddd;
-    border-radius: 3px;
+    border-radius: 4px;
+    background-color: white;
+    font-size: 14px;
 }
 
 .theme-options, .feature-options {
     margin-bottom: 15px;
+    background-color: white;
+    padding: 10px;
+    border-radius: 4px;
+    border: 1px solid #eee;
 }
 
 .color-option {
     display: flex;
     align-items: center;
-    margin-bottom: 5px;
+    margin-bottom: 8px;
 }
 
 .color-option label {
     flex: 1;
+    font-size: 14px;
 }
 
 .color-option input[type="color"] {
@@ -504,37 +532,48 @@ body {
     height: 25px;
     border: 1px solid #ddd;
     border-radius: 3px;
+    cursor: pointer;
 }
 
 .feature-options label {
     display: block;
-    margin-bottom: 5px;
+    margin-bottom: 8px;
+    font-size: 14px;
+    cursor: pointer;
+}
+
+.feature-options input[type="checkbox"] {
+    margin-right: 5px;
 }
 
 .os-description {
     width: 100%;
     height: 100px;
-    padding: 5px;
+    padding: 8px;
     border: 1px solid #ddd;
-    border-radius: 3px;
+    border-radius: 4px;
     resize: vertical;
     margin-bottom: 15px;
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    font-size: 14px;
 }
 
 .vm-action-buttons {
     display: flex;
     justify-content: space-between;
+    margin-top: 15px;
 }
 
 .vm-action-buttons button {
     flex: 1;
     margin: 0 5px;
-    padding: 8px;
+    padding: 10px;
     border: none;
-    border-radius: 3px;
+    border-radius: 4px;
     cursor: pointer;
     font-weight: bold;
     color: white;
+    transition: background-color 0.2s, transform 0.1s;
 }
 
 .vm-action-buttons button:first-child {
@@ -545,19 +584,37 @@ body {
     margin-right: 0;
 }
 
-.generate-os {
-    background-color: #0078d7;
+.vm-action-buttons button:hover:not(:disabled) {
+    transform: translateY(-2px);
+    box-shadow: 0 2px 5px rgba(0,0,0,0.2);
 }
 
-.generate-os:hover {
+.vm-action-buttons button:active:not(:disabled) {
+    transform: translateY(0);
+}
+
+.generate-os {
+    background-color: #0078d7;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.generate-os:hover:not(:disabled) {
     background-color: #006cc1;
+}
+
+.ai-icon {
+    width: 18px;
+    height: 18px;
+    margin-right: 8px;
 }
 
 .run-os {
     background-color: #107c10;
 }
 
-.run-os:hover {
+.run-os:hover:not(:disabled) {
     background-color: #0e6e0e;
 }
 
@@ -565,59 +622,111 @@ body {
     background-color: #d83b01;
 }
 
-.stop-os:hover {
+.stop-os:hover:not(:disabled) {
     background-color: #c43601;
 }
 
 button:disabled {
     background-color: #cccccc !important;
-    color: #666666;
+    color: #666666 !important;
     cursor: not-allowed;
+    box-shadow: none !important;
+    transform: none !important;
 }
 
 .vm-log {
     flex: 1;
-    padding: 10px;
+    padding: 12px;
     border-top: 1px solid #ddd;
     display: flex;
     flex-direction: column;
     min-height: 200px;
-    max-height: 300px;
+    background-color: #f5f5f5;
+    overflow: hidden;
+}
+
+.log-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 8px;
+}
+
+.log-header h3 {
+    margin: 0;
+    color: #333;
+}
+
+.clear-log {
+    background: none;
+    border: none;
+    color: #0078d7;
+    cursor: pointer;
+    font-size: 12px;
+    padding: 2px 5px;
+}
+
+.clear-log:hover {
+    text-decoration: underline;
 }
 
 .log-content {
     flex: 1;
     overflow-y: auto;
-    font-family: monospace;
+    font-family: 'Consolas', 'Monaco', monospace;
     font-size: 12px;
     background-color: #ffffff;
     border: 1px solid #ddd;
-    border-radius: 3px;
-    padding: 5px;
+    border-radius: 4px;
+    padding: 8px;
     margin-top: 5px;
     white-space: pre-wrap;
+    max-height: 100%;
 }
 
 .log-entry {
-    margin-bottom: 3px;
-    padding-bottom: 3px;
+    margin-bottom: 4px;
+    padding-bottom: 4px;
     border-bottom: 1px solid #f0f0f0;
+    line-height: 1.4;
 }
 
 .log-error {
-    color: red;
+    color: #e53935;
+    background-color: rgba(229, 57, 53, 0.05);
+    padding: 2px 5px;
+    border-radius: 2px;
 }
 
 .log-success {
-    color: green;
+    color: #43a047;
+    background-color: rgba(67, 160, 71, 0.05);
+    padding: 2px 5px;
+    border-radius: 2px;
 }
 
 .log-warning {
-    color: orange;
+    color: #fb8c00;
+    background-color: rgba(251, 140, 0, 0.05);
+    padding: 2px 5px;
+    border-radius: 2px;
 }
 
 .log-info {
-    color: blue;
+    color: #1e88e5;
+    background-color: rgba(30, 136, 229, 0.05);
+    padding: 2px 5px;
+    border-radius: 2px;
+}
+
+.log-phase {
+    color: #6a1b9a;
+    font-weight: bold;
+    background-color: rgba(106, 27, 154, 0.05);
+    padding: 2px 5px;
+    border-radius: 2px;
+    margin-top: 8px;
+    margin-bottom: 8px;
 }
 
 .vm-code-container {
@@ -625,6 +734,7 @@ button:disabled {
     flex-direction: column;
     height: 50%;
     border-bottom: 1px solid #ddd;
+    overflow: hidden;
 }
 
 .code-tabs {
@@ -634,11 +744,17 @@ button:disabled {
 }
 
 .code-tab {
-    padding: 8px 15px;
+    padding: 10px 15px;
     cursor: pointer;
     background: none;
     border: none;
     border-right: 1px solid #ddd;
+    transition: background-color 0.2s;
+    font-size: 14px;
+}
+
+.code-tab:hover:not(.active) {
+    background-color: #e0e0e0;
 }
 
 .code-tab.active {
@@ -665,29 +781,83 @@ button:disabled {
 .code-editor {
     width: 100%;
     height: 100%;
-    padding: 10px;
+    padding: 12px;
     border: none;
     resize: none;
-    font-family: 'Courier New', monospace;
+    font-family: 'Consolas', 'Monaco', monospace;
     font-size: 14px;
     line-height: 1.5;
     tab-size: 2;
     overflow: auto;
+    background-color: #fafafa;
+    color: #333;
+}
+
+.code-editor:focus {
+    outline: none;
+    background-color: #fff;
+}
+
+.line-numbers {
+    position: absolute;
+    left: 0;
+    top: 0;
+    padding: 12px 5px;
+    width: 30px;
+    font-family: 'Consolas', 'Monaco', monospace;
+    font-size: 14px;
+    line-height: 1.5;
+    text-align: right;
+    color: #999;
+    background-color: #f0f0f0;
+    border-right: 1px solid #ddd;
+    user-select: none;
 }
 
 .vm-preview {
     flex: 1;
     display: flex;
     flex-direction: column;
-    padding: 10px;
+    padding: 12px;
     overflow: hidden;
+}
+
+.preview-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 8px;
+}
+
+.preview-header h3 {
+    margin: 0;
+    color: #333;
+}
+
+.preview-controls {
+    display: flex;
+}
+
+.preview-controls button {
+    background: none;
+    border: 1px solid #ddd;
+    border-radius: 3px;
+    margin-left: 5px;
+    padding: 3px 6px;
+    cursor: pointer;
+    font-size: 12px;
+    color: #555;
+}
+
+.preview-controls button:hover {
+    background-color: #f0f0f0;
 }
 
 .preview-container {
     flex: 1;
     position: relative;
     border: 1px solid #ddd;
-    border-radius: 3px;
+    border-radius: 4px;
     overflow: hidden;
     margin-top: 5px;
     background-color: white;
@@ -697,14 +867,15 @@ button:disabled {
     width: 100%;
     height: 100%;
     border: none;
+    background-color: white;
 }
 
 /* Progress indicator for generation */
 .progress-bar-container {
     width: 100%;
-    height: 10px;
+    height: 12px;
     background-color: #eee;
-    border-radius: 5px;
+    border-radius: 6px;
     margin: 10px 0;
     overflow: hidden;
 }
@@ -714,6 +885,27 @@ button:disabled {
     background-color: #0078d7;
     width: 0;
     transition: width 0.3s ease;
+    background-image: linear-gradient(
+        -45deg,
+        rgba(255, 255, 255, 0.2) 25%,
+        transparent 25%,
+        transparent 50%,
+        rgba(255, 255, 255, 0.2) 50%,
+        rgba(255, 255, 255, 0.2) 75%,
+        transparent 75%,
+        transparent
+    );
+    background-size: 30px 30px;
+    animation: progress-animation 2s linear infinite;
+}
+
+@keyframes progress-animation {
+    0% {
+        background-position: 0 0;
+    }
+    100% {
+        background-position: 30px 0;
+    }
 }
 
 .generating {
@@ -727,12 +919,11 @@ button:disabled {
     left: 0;
     right: 0;
     bottom: 0;
-    background-color: rgba(255, 255, 255, 0.7);
+    background-color: rgba(255, 255, 255, 0.8);
     display: flex;
     align-items: center;
     justify-content: center;
-    font-size: 18px;
-    font-weight: bold;
+    z-index: 10;
 }
 
 .generating:before {
@@ -741,8 +932,118 @@ button:disabled {
     top: 50%;
     left: 50%;
     transform: translate(-50%, -50%);
-    z-index: 1;
-    font-size: 16px;
+    z-index: 11;
+    font-size: 18px;
     font-weight: bold;
     color: #0078d7;
+    background-color: rgba(255, 255, 255, 0.9);
+    padding: 10px 20px;
+    border-radius: 5px;
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+}
+
+.step-indicator {
+    display: flex;
+    justify-content: space-between;
+    margin: 15px 0;
+    position: relative;
+}
+
+.step-indicator:before {
+    content: '';
+    position: absolute;
+    top: 12px;
+    left: 20px;
+    right: 20px;
+    height: 3px;
+    background-color: #ddd;
+    z-index: 1;
+}
+
+.step {
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    background-color: #ddd;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #fff;
+    font-weight: bold;
+    position: relative;
+    z-index: 2;
+}
+
+.step.active {
+    background-color: #0078d7;
+}
+
+.step.completed {
+    background-color: #43a047;
+}
+
+.step-label {
+    position: absolute;
+    bottom: -20px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 10px;
+    color: #555;
+    white-space: nowrap;
+}
+
+.validation-marker {
+    position: absolute;
+    right: 10px;
+    bottom: 10px;
+    padding: 3px 6px;
+    font-size: 10px;
+    border-radius: 3px;
+}
+
+.validation-marker.valid {
+    background-color: rgba(67, 160, 71, 0.1);
+    color: #43a047;
+    border: 1px solid rgba(67, 160, 71, 0.3);
+}
+
+.validation-marker.invalid {
+    background-color: rgba(229, 57, 53, 0.1);
+    color: #e53935;
+    border: 1px solid rgba(229, 57, 53, 0.3);
+}
+
+/* Advanced error highlighting in code editor */
+.highlight-error {
+    background-color: rgba(255, 0, 0, 0.1);
+    text-decoration: wavy underline red;
+}
+
+/* Tooltip for showing error details */
+.error-tooltip {
+    position: absolute;
+    background-color: #333;
+    color: white;
+    padding: 5px 8px;
+    border-radius: 4px;
+    font-size: 12px;
+    z-index: 100;
+    max-width: 200px;
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.3);
+}
+
+/* Loading spinner */
+.spinner {
+    display: inline-block;
+    width: 16px;
+    height: 16px;
+    border: 2px solid rgba(0, 120, 215, 0.2);
+    border-top-color: #0078d7;
+    border-radius: 50%;
+    animation: spin 1s linear infinite;
+    margin-right: 8px;
+}
+
+@keyframes spin {
+    to { transform: rotate(360deg); }
 }

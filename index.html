@@ -25,7 +25,7 @@
                 <span>Internet</span>
             </div>
             <div class="desktop-icon" data-app="vm">
-                <img src="vm.png" alt="Virtual Machine">
+                <img src="vm_app_icon.png" alt="Virtual Machine">
                 <span>VM</span>
             </div>
             <div class="desktop-icon" data-app="recycle-bin">
@@ -142,13 +142,18 @@
         <div class="vm-container">
             <div class="vm-left-panel">
                 <div class="vm-config">
-                    <h3>OS Configuration</h3>
+                    <div class="vm-config-header">
+                        <img src="vm_app_icon.png" alt="VM">
+                        <h3>OS Generator</h3>
+                    </div>
+                    
+                    <h4>Template Selection</h4>
                     <select class="os-template-select">
-                        <option value="blank">Blank OS</option>
                         <option value="windows">Windows-like</option>
                         <option value="mac">Mac-like</option>
                         <option value="linux">Linux-like</option>
-                        <option value="custom">Custom</option>
+                        <option value="custom">Custom OS</option>
+                        <option value="blank">Blank Template</option>
                     </select>
                     
                     <h4>Theme Options</h4>
@@ -171,18 +176,39 @@
                         <label><input type="checkbox" class="feature-windows" checked> Windows</label>
                     </div>
                     
-                    <h4>Custom Description</h4>
-                    <textarea class="os-description" placeholder="Describe the OS you want to generate..."></textarea>
+                    <h4>Description</h4>
+                    <textarea class="os-description" placeholder="Describe the OS you want to generate in detail..."></textarea>
+                    
+                    <div class="step-indicator">
+                        <div class="step" data-step="1">1
+                            <div class="step-label">Plan</div>
+                        </div>
+                        <div class="step" data-step="2">2
+                            <div class="step-label">HTML</div>
+                        </div>
+                        <div class="step" data-step="3">3
+                            <div class="step-label">CSS</div>
+                        </div>
+                        <div class="step" data-step="4">4
+                            <div class="step-label">JS</div>
+                        </div>
+                        <div class="step" data-step="5">5
+                            <div class="step-label">Test</div>
+                        </div>
+                    </div>
                     
                     <div class="vm-action-buttons">
-                        <button class="generate-os">Generate OS</button>
+                        <button class="generate-os"><img src="ai_assistant.png" class="ai-icon" alt="AI">Generate OS</button>
                         <button class="run-os" disabled>Run OS</button>
                         <button class="stop-os" disabled>Stop OS</button>
                     </div>
                 </div>
                 
                 <div class="vm-log">
-                    <h3>Generation Log</h3>
+                    <div class="log-header">
+                        <h3>Generation Log</h3>
+                        <button class="clear-log">Clear</button>
+                    </div>
                     <div class="log-content"></div>
                 </div>
             </div>
@@ -208,7 +234,12 @@
                 </div>
                 
                 <div class="vm-preview">
-                    <h3>Preview</h3>
+                    <div class="preview-header">
+                        <h3>Preview</h3>
+                        <div class="preview-controls">
+                            <button class="refresh-preview">Refresh</button>
+                        </div>
+                    </div>
                     <div class="preview-container">
                         <iframe class="vm-frame" sandbox="allow-scripts allow-popups"></iframe>
                     </div>
