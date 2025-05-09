@@ -916,7 +916,7 @@ Generate clean, well-structured ${componentType} code.`;
                     messages: [
                         {
                             role: "system",
-                            content: `You are an expert in web development specializing in creating interactive OS simulations in the browser. You write clean, well-structured, and functional code.`
+                            content: `You are an expert in web development specializing in creating interactive OS simulations in the browser. You write clean, well-structured, and functional code. Do not include markdown code block markers (like \`\`\`html, \`\`\`css, \`\`\`javascript) in your response.`
                         },
                         {
                             role: "user",
@@ -925,8 +925,12 @@ Generate clean, well-structured ${componentType} code.`;
                     ]
                 });
 
-                // Update the editor with the generated code
-                editor.value = completion.content.trim();
+                // Clean the response to remove any markdown code block markers
+                let code = completion.content.trim();
+                code = cleanCodeResponse(code);
+                
+                // Update the editor with the cleaned generated code
+                editor.value = code;
                 
                 logMessage(logElement, `${componentType} code generated successfully!`, 'success');
                 success = true;
@@ -941,6 +945,59 @@ Generate clean, well-structured ${componentType} code.`;
                 // Wait before retrying
                 await new Promise(resolve => setTimeout(resolve, 1000));
             }
+        }
+    }
+
+    // Function to clean code responses from markdown code blocks
+    function cleanCodeResponse(code) {
+        // Remove opening code block markers like ```html, ```css, ```javascript, etc.
+        code = code.replace(/^```(\w+)?/m, '');
+        
+        // Remove closing code block markers
+        code = code.replace(/```$/m, '');
+        
+        // Handle cases where there might be multiple code blocks
+        code = code.replace(/```(\w+)?/gm, '');
+        code = code.replace(/```/gm, '');
+        
+        return code.trim();
+    }
+
+    // Function to fix code errors using LLM
+    async function fixCodeErrors(componentType, code, errorMessage, logElement) {
+        logMessage(logElement, `Attempting to fix ${componentType} errors...`, 'info');
+        
+        try {
+            const prompt = `Fix the following ${componentType} code that has this error: "${errorMessage}".
+
+Code to fix:
+${code}
+
+Please provide only the fixed code without any explanations or markdown formatting.`;
+
+            // Use the LLM to fix the code
+            const completion = await websim.chat.completions.create({
+                messages: [
+                    {
+                        role: "system",
+                        content: `You are an expert in debugging and fixing web development code. Fix the provided code without changing its core functionality. Do not include markdown code block markers (like \`\`\`html, \`\`\`css, \`\`\`javascript) in your response.`
+                    },
+                    {
+                        role: "user",
+                        content: prompt
+                    }
+                ]
+            });
+
+            // Clean the response
+            let fixedCode = completion.content.trim();
+            fixedCode = cleanCodeResponse(fixedCode);
+
+            logMessage(logElement, `Fixed ${componentType} code generated. Please review and run the OS.`, 'success');
+            return fixedCode;
+        } catch (error) {
+            logMessage(logElement, `Error fixing ${componentType} code: ${error.message}`, 'error');
+            return code; // Return the original code if fixing fails
         }
     }
 
@@ -974,41 +1031,4 @@ Generate clean, well-structured ${componentType} code.`;
             logMessage(logElement, `Error validating code: ${error.message}`, 'error');
         }
     }
-
-    // Function to fix code errors using LLM
-    async function fixCodeErrors(componentType, code, errorMessage, logElement) {
-        logMessage(logElement, `Attempting to fix ${componentType} errors...`, 'info');
-        
-        try {
-            const prompt = `Fix the following ${componentType} code that has this error: "${errorMessage}".
-
-Code to fix:
-\`\`\`
-${code}
-\`\`\`
-
-Please provide only the fixed code without any explanations.`;
-
-            // Use the LLM to fix the code
-            const completion = await websim.chat.completions.create({
-                messages: [
-                    {
-                        role: "system",
-                        content: `You are an expert in debugging and fixing web development code. Fix the provided code without changing its core functionality.`
-                    },
-                    {
-                        role: "user",
-                        content: prompt
-                    }
-                ]
-            });
-
-            logMessage(logElement, `Fixed ${componentType} code generated. Please review and run the OS.`, 'success');
-            return completion.content.trim();
-        } catch (error) {
-            logMessage(logElement, `Error fixing ${componentType} code: ${error.message}`, 'error');
-            return code; // Return the original code if fixing fails
-        }
-    }
-});
-
+}); 
