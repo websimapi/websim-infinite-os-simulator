@@ -447,11 +447,12 @@ body {
     display: flex;
     overflow: hidden;
     background-color: #f8f9fa;
-    border-radius: 5px;
+    border-radius: 4px;
+    font-size: 13px;
 }
 
 .vm-left-panel {
-    width: 300px;
+    width: 280px;
     display: flex;
     flex-direction: column;
     border-right: 1px solid #ddd;
@@ -469,7 +470,7 @@ body {
 }
 
 .vm-config {
-    padding: 15px;
+    padding: 10px;
     overflow-y: auto;
     max-height: 60%;
 }
@@ -477,41 +478,44 @@ body {
 .vm-config-header {
     display: flex;
     align-items: center;
-    margin-bottom: 15px;
+    margin-bottom: 10px;
 }
 
 .vm-config-header img {
-    width: 32px;
-    height: 32px;
-    margin-right: 10px;
+    width: 24px;
+    height: 24px;
+    margin-right: 8px;
 }
 
-.vm-config h3, .vm-config h4 {
-    margin-bottom: 12px;
+.vm-config h3 {
+    margin-bottom: 8px;
     color: #333;
+    font-size: 15px;
 }
 
 .vm-config h4 {
-    margin-top: 18px;
+    margin-top: 12px;
+    margin-bottom: 8px;
     color: #0078d7;
     border-bottom: 1px solid #e0e0e0;
-    padding-bottom: 5px;
+    padding-bottom: 4px;
+    font-size: 13px;
 }
 
 .os-template-select {
     width: 100%;
-    padding: 8px;
-    margin-bottom: 15px;
+    padding: 6px;
+    margin-bottom: 10px;
     border: 1px solid #ddd;
     border-radius: 4px;
     background-color: white;
-    font-size: 14px;
+    font-size: 13px;
 }
 
 .theme-options, .feature-options {
-    margin-bottom: 15px;
+    margin-bottom: 10px;
     background-color: white;
-    padding: 10px;
+    padding: 8px;
     border-radius: 4px;
     border: 1px solid #eee;
 }
@@ -519,17 +523,17 @@ body {
 .color-option {
     display: flex;
     align-items: center;
-    margin-bottom: 8px;
+    margin-bottom: 6px;
 }
 
 .color-option label {
     flex: 1;
-    font-size: 14px;
+    font-size: 13px;
 }
 
 .color-option input[type="color"] {
-    width: 40px;
-    height: 25px;
+    width: 30px;
+    height: 20px;
     border: 1px solid #ddd;
     border-radius: 3px;
     cursor: pointer;
@@ -537,110 +541,92 @@ body {
 
 .feature-options label {
     display: block;
-    margin-bottom: 8px;
-    font-size: 14px;
+    margin-bottom: 6px;
+    font-size: 13px;
     cursor: pointer;
-}
-
-.feature-options input[type="checkbox"] {
-    margin-right: 5px;
 }
 
 .os-description {
     width: 100%;
-    height: 100px;
-    padding: 8px;
+    height: 80px;
+    padding: 6px;
     border: 1px solid #ddd;
     border-radius: 4px;
     resize: vertical;
-    margin-bottom: 15px;
+    margin-bottom: 10px;
     font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-    font-size: 14px;
+    font-size: 13px;
 }
 
 .vm-action-buttons {
     display: flex;
     justify-content: space-between;
-    margin-top: 15px;
+    margin-top: 10px;
 }
 
 .vm-action-buttons button {
     flex: 1;
-    margin: 0 5px;
-    padding: 10px;
+    margin: 0 4px;
+    padding: 8px 5px;
     border: none;
     border-radius: 4px;
     cursor: pointer;
     font-weight: bold;
     color: white;
     transition: background-color 0.2s, transform 0.1s;
+    font-size: 12px;
 }
 
-.vm-action-buttons button:first-child {
-    margin-left: 0;
+.step-indicator {
+    display: flex;
+    justify-content: space-between;
+    margin: 10px 0;
+    position: relative;
 }
 
-.vm-action-buttons button:last-child {
-    margin-right: 0;
+.step-indicator:before {
+    content: '';
+    position: absolute;
+    top: 10px;
+    left: 15px;
+    right: 15px;
+    height: 2px;
+    background-color: #ddd;
+    z-index: 1;
 }
 
-.vm-action-buttons button:hover:not(:disabled) {
-    transform: translateY(-2px);
-    box-shadow: 0 2px 5px rgba(0,0,0,0.2);
-}
-
-.vm-action-buttons button:active:not(:disabled) {
-    transform: translateY(0);
-}
-
-.generate-os {
-    background-color: #0078d7;
+.step {
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background-color: #ddd;
     display: flex;
     align-items: center;
     justify-content: center;
+    color: #fff;
+    font-weight: bold;
+    position: relative;
+    z-index: 2;
+    font-size: 11px;
 }
 
-.generate-os:hover:not(:disabled) {
-    background-color: #006cc1;
-}
-
-.ai-icon {
-    width: 18px;
-    height: 18px;
-    margin-right: 8px;
-}
-
-.run-os {
-    background-color: #107c10;
-}
-
-.run-os:hover:not(:disabled) {
-    background-color: #0e6e0e;
-}
-
-.stop-os {
-    background-color: #d83b01;
-}
-
-.stop-os:hover:not(:disabled) {
-    background-color: #c43601;
-}
-
-button:disabled {
-    background-color: #cccccc !important;
-    color: #666666 !important;
-    cursor: not-allowed;
-    box-shadow: none !important;
-    transform: none !important;
+.step-label {
+    position: absolute;
+    bottom: -16px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 9px;
+    color: #555;
+    white-space: nowrap;
 }
 
 .vm-log {
     flex: 1;
-    padding: 12px;
+    padding: 8px;
     border-top: 1px solid #ddd;
     display: flex;
     flex-direction: column;
-    min-height: 200px;
+    min-height: 150px;
     background-color: #f5f5f5;
     overflow: hidden;
 }
@@ -649,90 +635,33 @@ button:disabled {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    margin-bottom: 8px;
+    margin-bottom: 5px;
 }
 
 .log-header h3 {
     margin: 0;
     color: #333;
-}
-
-.clear-log {
-    background: none;
-    border: none;
-    color: #0078d7;
-    cursor: pointer;
-    font-size: 12px;
-    padding: 2px 5px;
-}
-
-.clear-log:hover {
-    text-decoration: underline;
+    font-size: 14px;
 }
 
 .log-content {
     flex: 1;
     overflow-y: auto;
     font-family: 'Consolas', 'Monaco', monospace;
-    font-size: 12px;
+    font-size: 11px;
     background-color: #ffffff;
     border: 1px solid #ddd;
     border-radius: 4px;
-    padding: 8px;
-    margin-top: 5px;
+    padding: 6px;
+    margin-top: 4px;
     white-space: pre-wrap;
     max-height: 100%;
-}
-
-.log-entry {
-    margin-bottom: 4px;
-    padding-bottom: 4px;
-    border-bottom: 1px solid #f0f0f0;
-    line-height: 1.4;
-}
-
-.log-error {
-    color: #e53935;
-    background-color: rgba(229, 57, 53, 0.05);
-    padding: 2px 5px;
-    border-radius: 2px;
-}
-
-.log-success {
-    color: #43a047;
-    background-color: rgba(67, 160, 71, 0.05);
-    padding: 2px 5px;
-    border-radius: 2px;
-}
-
-.log-warning {
-    color: #fb8c00;
-    background-color: rgba(251, 140, 0, 0.05);
-    padding: 2px 5px;
-    border-radius: 2px;
-}
-
-.log-info {
-    color: #1e88e5;
-    background-color: rgba(30, 136, 229, 0.05);
-    padding: 2px 5px;
-    border-radius: 2px;
-}
-
-.log-phase {
-    color: #6a1b9a;
-    font-weight: bold;
-    background-color: rgba(106, 27, 154, 0.05);
-    padding: 2px 5px;
-    border-radius: 2px;
-    margin-top: 8px;
-    margin-bottom: 8px;
 }
 
 .vm-code-container {
     display: flex;
     flex-direction: column;
-    height: 50%;
+    height: 45%;
     border-bottom: 1px solid #ddd;
     overflow: hidden;
 }
@@ -744,81 +673,35 @@ button:disabled {
 }
 
 .code-tab {
-    padding: 10px 15px;
+    padding: 8px 12px;
     cursor: pointer;
     background: none;
     border: none;
     border-right: 1px solid #ddd;
     transition: background-color 0.2s;
-    font-size: 14px;
-}
-
-.code-tab:hover:not(.active) {
-    background-color: #e0e0e0;
-}
-
-.code-tab.active {
-    background-color: white;
-    border-bottom: 2px solid #0078d7;
-}
-
-.code-content {
-    flex: 1;
-    position: relative;
-    overflow: hidden;
-}
-
-.code-panel {
-    display: none;
-    height: 100%;
-}
-
-.code-panel.active {
-    display: block;
-    height: 100%;
+    font-size: 13px;
 }
 
 .code-editor {
     width: 100%;
     height: 100%;
-    padding: 12px;
+    padding: 10px;
     border: none;
     resize: none;
     font-family: 'Consolas', 'Monaco', monospace;
-    font-size: 14px;
-    line-height: 1.5;
+    font-size: 13px;
+    line-height: 1.4;
     tab-size: 2;
     overflow: auto;
     background-color: #fafafa;
     color: #333;
 }
 
-.code-editor:focus {
-    outline: none;
-    background-color: #fff;
-}
-
-.line-numbers {
-    position: absolute;
-    left: 0;
-    top: 0;
-    padding: 12px 5px;
-    width: 30px;
-    font-family: 'Consolas', 'Monaco', monospace;
-    font-size: 14px;
-    line-height: 1.5;
-    text-align: right;
-    color: #999;
-    background-color: #f0f0f0;
-    border-right: 1px solid #ddd;
-    user-select: none;
-}
-
 .vm-preview {
     flex: 1;
     display: flex;
     flex-direction: column;
-    padding: 12px;
+    padding: 8px;
     overflow: hidden;
 }
 
@@ -826,16 +709,13 @@ button:disabled {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    margin-bottom: 8px;
+    margin-bottom: 5px;
 }
 
 .preview-header h3 {
     margin: 0;
     color: #333;
-}
-
-.preview-controls {
-    display: flex;
+    font-size: 14px;
 }
 
 .preview-controls button {
@@ -843,33 +723,39 @@ button:disabled {
     border: 1px solid #ddd;
     border-radius: 3px;
     margin-left: 5px;
-    padding: 3px 6px;
+    padding: 2px 5px;
     cursor: pointer;
-    font-size: 12px;
+    font-size: 11px;
     color: #555;
 }
 
-.preview-controls button:hover {
-    background-color: #f0f0f0;
+.validation-marker {
+    position: absolute;
+    right: 8px;
+    bottom: 8px;
+    padding: 2px 4px;
+    font-size: 9px;
+    border-radius: 3px;
 }
 
-.preview-container {
-    flex: 1;
-    position: relative;
-    border: 1px solid #ddd;
-    border-radius: 4px;
-    overflow: hidden;
-    margin-top: 5px;
-    background-color: white;
-}
-
-.vm-frame {
+/* Ensure existing styles don't conflict */
+.progress-bar-container {
     width: 100%;
-    height: 100%;
-    border: none;
-    background-color: white;
+    height: 8px;
+    background-color: #eee;
+    border-radius: 4px;
+    margin: 8px 0;
+    overflow: hidden;
 }
 
+.log-entry {
+    margin-bottom: 3px;
+    padding-bottom: 3px;
+    border-bottom: 1px solid #f0f0f0;
+    line-height: 1.3;
+}
+
+/* Add the rest of the necessary styles... */
 /* Progress indicator for generation */
 .progress-bar-container {
     width: 100%;

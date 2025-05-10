@@ -1346,7 +1346,7 @@ body {
                 stopButton.disabled = true; // Keep disabled until run is clicked
             } catch (error) {
                 logMessage(logContent, `Error generating OS: ${error.message}`, 'error');
-                // Show specific error details if available
+                
                 if (error.details) {
                     logMessage(logContent, `Error details: ${error.details}`, 'error');
                 }
@@ -1525,7 +1525,7 @@ body {
             // Update marker
             if (issues.length === 0) {
                 marker.className = 'validation-marker valid';
-                marker.textContent = 'Valid ✓';
+                marker.textContent = 'Valid ';
             } else {
                 marker.className = 'validation-marker invalid';
                 marker.textContent = `${issues.length} issue${issues.length > 1 ? 's' : ''}`;
@@ -1568,7 +1568,7 @@ body {
             // Update marker
             if (issues.length === 0) {
                 marker.className = 'validation-marker valid';
-                marker.textContent = 'Valid ✓';
+                marker.textContent = 'Valid ';
             } else {
                 marker.className = 'validation-marker invalid';
                 marker.textContent = `${issues.length} issue${issues.length > 1 ? 's' : ''}`;
@@ -1598,7 +1598,7 @@ body {
             // Update marker
             if (issues.length === 0) {
                 marker.className = 'validation-marker valid';
-                marker.textContent = 'Valid ✓';
+                marker.textContent = 'Valid ';
             } else {
                 marker.className = 'validation-marker invalid';
                 marker.textContent = `${issues.length} issue${issues.length > 1 ? 's' : ''}`;
@@ -1963,7 +1963,7 @@ Generate ONLY raw ${componentType} code with no explanation, no markdown formatt
                         }
                     ]
                 });
-                
+
                 return completion.content.trim();
             } catch (error) {
                 retry++;
